@@ -61,6 +61,9 @@ export const swimmer = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scal
   <g class="a-kick" style="transform-origin:-12px 0px"><path d="M-12 -2 l-15 -2 M-12 2 l-15 2" stroke="#E8C9A0" stroke-width="3.4" stroke-linecap="round"/><path d="M-26 -4 l-7 -4 l1 7z M-26 4 l-7 4 l1 -7z" fill="#2F5D62"/></g>
   <path d="M-14 -4 q10 -3 22 0 q3 4 0 8 q-12 3 -22 0z" fill="#2F5D62"/><path d="M8 -3 q6 -4 13 -6" stroke="#E8C9A0" stroke-width="2.6" stroke-linecap="round" fill="none"/>
   <path d="M2 -4 q-10 -3 -20 0 q8 2 20 3z" fill="#E8C987"/><circle cx="11" cy="0" r="4.6" fill="#E8C987"/><rect x="12" y="-2" width="5" height="3.4" rx="1.2" fill="#7FB5AC" stroke="#2F5D62" stroke-width=".6"/><path d="M10 -4 v-8" stroke="#E3A93B" stroke-width="1.6" stroke-linecap="round"/></g>`;
+// Mama: schulterlange, hellblonde bis weißliche Haare. Papa: Glatze.
+const mama = (x, y, s, c = '#9C7A6A') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-5.6 -12 q0 -6 5.6 -6.4 q5.6 .4 5.6 6.4 l-1 -4 z" fill="#EFE6CF"/><path d="M-5 0 l1 -16 q4 -4 8 0 l1 16z" fill="${c}"/><path d="M-5.2 -20 q0 -6.4 5.2 -6.4 q5.2 0 5.2 6.4 v6 q-1.6 1 -2.6 0 v-4 h-5.2 v4 q-1 1 -2.6 0z" fill="#EFE6CF"/><circle cx="0" cy="-20" r="3.6" fill="#E8C9A8"/><path d="M-4 -22 q4 -5 8 0" fill="#EFE6CF"/></g>`;
+const papa = (x, y, s, c = '#5E6B5A') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-5.4 0 l1 -16 q4.4 -4.4 8.8 0 l1 16z" fill="${c}"/><circle cx="0" cy="-20.4" r="4.3" fill="#E6C2A0"/><circle cx="-4.2" cy="-20" r="1" fill="#E6C2A0"/><circle cx="4.2" cy="-20" r="1" fill="#E6C2A0"/><path d="M-1.8 -23.4 q1.4 -1 2.8 -.6" stroke="#FFF3E2" stroke-width=".8" fill="none" stroke-linecap="round"/></g>`;
 const person = (x, y, s, c = '#3a3a4a', head = '#7a5a40', hat = null) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-5 0 l1 -16 q4 -4 8 0 l1 16z" fill="${c}"/><circle cx="0" cy="-20" r="4" fill="${head}"/>${hat ? `<path d="M-7 -21 l7 -7 l7 7z" fill="${hat}"/>` : ''}</g>`;
 const cow = (x, y, s = 1, c = '#F1EADB') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><path d="M-14 -10 q0 -8 10 -9 q4 -4 8 0 h8 q6 0 7 6 l4 2 q3 1 2 4 l-5 1 v6 h-3 v-6 h-14 v6 h-3 v-7 q-6 -1 -6 -3z"/><path d="M13 -13 l3 -5 M17 -12 l4 -3" stroke="${c}" stroke-width="1.4"/><path d="M-14 -9 q-4 4 -3 9" stroke="${c}" stroke-width="1.2" fill="none"/></g>`;
 const dog = (x, y, s = 1, c = '#9A6B44') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><path d="M-8 -6 q0 -4 6 -4 h8 l2 -4 l3 1 l1 4 q2 2 0 4 h-3 v5 h-2 v-4 h-10 v4 h-2 v-5 q-3 0 -3 -3z"/><path class="a-wag" d="M-8 -7 q-4 -2 -5 -6" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round" style="transform-origin:-8px -7px"/></g>`;
@@ -217,7 +220,7 @@ kathmandu: () => `${sky(['#C9D3D8', '#E9DCC8'])}${peaks([[60, 70, 50], [160, 96,
   <rect y="120" width="320" height="80" fill="#B89878"/>${pagoda(160, 150, 1.2)}${pagoda(64, 156, .7, '#9E4A36')}${pagoda(262, 158, .8, '#7E3B2E')}
   <g stroke="#8B6A44" stroke-width="1.4" fill="none">${range(6).map(i => `<path d="M${214 + i * 6} 158 v-44"/>`).join('')}${range(5).map(i => `<path d="M212 ${118 + i * 9} h34"/>`).join('')}</g>
   ${flags(10, 70, 160, 60, 10, 14)}${flags(160, 60, 310, 72, 10, 14)}
-  ${pauli(150, 196, .75)}${person(128, 196, 1.2, '#D88A9A', '#E8D7B5')}${person(174, 196, 1.3, '#4E6B8A', '#E8D7B5')}
+  ${pauli(150, 196, .75)}${mama(128, 196, 1.2)}${papa(174, 196, 1.3)}
   ${birds(4, 7, 80, '#5a4a4a')}`,
 lodge: () => `${sky(['#3E4658', '#5A6276', '#6E7688'])}${flashSky(0)}${bolt(70, 10, 70, 'a-flash', 0)}${bolt(250, 20, 60, 'a-flash', 2.3)}
   ${peaks([[50, 50, 70], [270, 56, 70]], 120, '#3E4A48')}${range(12).map(i => pine(i * 28 + 6, 140 + (i % 3) * 4, 1.2, '#2E4A3E')).join('')}
@@ -228,7 +231,7 @@ lodge: () => `${sky(['#3E4658', '#5A6276', '#6E7688'])}${flashSky(0)}${bolt(70, 
 rhodo: () => `${sky(['#E4EAF0', '#F4F2EE'])}${peaks([[160, 80, 70]], 110, '#C8D0DC', '#FFFFFF')}
   ${range(9).map(i => { const x = 10 + i * 38, y = 150 + (i % 2) * 14; return `<g><path d="M${x} ${y} q-4 -30 2 -60 M${x} ${y - 30} q10 -10 16 -26 M${x} ${y - 20} q-12 -8 -16 -22" stroke="#5B4A3A" stroke-width="3" fill="none"/>${range(5).map(j => { const r = rng(i * 10 + j), cx = x - 14 + r() * 30, cy = y - 66 + r() * 40, c = j % 2 ? '#C9343F' : '#E05A64'; return `<g>${[[0, 0], [-3, -2], [3, -2], [-2, 2.5], [2.5, 2.5]].map(([a, b]) => `<circle cx="${f(cx + a)}" cy="${f(cy + b)}" r="2.6" fill="${c}"/>`).join('')}<path d="M${f(cx - 6)} ${f(cy - 3)} q6 -5 12 0z" fill="#FFFFFF"/></g>`; }).join('')}</g>`; }).join('')}
   <path d="M0 170 q160 -12 320 0 V200 H0z" fill="#FBFBFA"/><path d="M130 200 q20 -20 30 -30 q10 10 30 30z" fill="#E8E6E0"/>
-  ${pauli(170, 186, .7)}${person(150, 186, 1.1, '#D88A9A', '#E8D7B5')}${person(130, 184, 1.15, '#4E6B8A', '#E8D7B5')}
+  ${pauli(170, 186, .7)}${mama(150, 186, 1.1)}${papa(130, 184, 1.15)}
   ${range(40).map(i => { const r = rng(i + 5); return `<circle cx="${f(r() * 320)}" cy="${f(r() * 200)}" r="${(r() * 1.2 + .5).toFixed(1)}" fill="#fff" class="a-snow" ${dl(r() * 8)}/>`; }).join('')}`,
 berge: () => `${sky(['#7FB2D8', '#BFDCEC', '#F3EEE2'])}
   ${peaks([[60, 66, 60], [160, 118, 64], [262, 84, 62]], 140, '#8C9AB4', '#FBF6EC', '#76849E')}${clouds([[40, 110, 1.2], [270, 100, 1.4]], '#fff', 56, .8)}
@@ -243,26 +246,26 @@ poonhill: () => `${sky(['#F4B98A', '#F7D9B0', '#BFD6E6'])}${sun(160, 120, 12, '#
   ${range(26).map(i => person(8 + i * 12 + (i % 3) * 2, 170 + (i % 2) * 6, .5 + (i % 3) * .06, ['#3E5A7A', '#C9443A', '#E3A93B', '#2F5D62', '#7A6A9A'][i % 5], '#7a5a40')).join('')}
   <g transform="translate(270 160)"><rect x="-18" y="-20" width="36" height="20" fill="#8B5A3C"/><path d="M-22 -20 h44 l-4 -8 h-36z" fill="#C9443A"/>${steam(0, -30)}<text x="0" y="-8" text-anchor="middle" font-size="5.5" fill="#F4E9D2" font-family="serif">TEA</text></g>
   ${range(16).map(i => `<g class="a-flashcam" ${dl(i * .37)}><circle cx="${20 + i * 19}" cy="${156 + (i % 3) * 3}" r="2.4" fill="#FFFBE8"/></g>`).join('')}
-  ${pauli(150, 196, .8)}${person(130, 196, 1.25, '#E7A1A8', '#E8C987')}${person(170, 196, 1.25, '#7FB5AC', '#E8C987')}`,
+  ${pauli(150, 196, .8)}${mama(130, 196, 1.25)}${papa(170, 196, 1.3)}`,
 pokhara: () => `${sky(['#BFDCEC', '#F4EBD8'])}${peaks([[160, 110, 46], [90, 70, 50], [240, 80, 52]], 120, '#C8D0DC', '#fff')}${sea(118, '#7FB0C0', '#A8CFD8', '#fff', 4)}
   ${[[60, 150, '#E7A1A8'], [130, 142, '#7FB5AC'], [210, 150, '#E3A93B'], [270, 140, '#B9443A']].map(([x, y, c]) => `<g class="a-bob" ${dl(x % 3)}><path d="M${x - 16} ${y} q16 6 32 0 l-4 5 q-12 3 -24 0z" fill="${c}"/></g>`).join('')}
   <rect y="166" width="320" height="34" fill="#D6C4A0"/><g transform="translate(160 170)"><rect x="-30" y="-4" width="60" height="4" fill="#8B5A3C"/><path d="M-26 0 v14 M26 0 v14" stroke="#8B5A3C" stroke-width="3"/>${[-14, 0, 14].map(x => `<rect x="${x - 3}" y="-10" width="6" height="6" rx="1" fill="#F4E9D2"/>`).join('')}</g>
-  ${person(122, 196, 1.3, '#D88A9A', '#E8D7B5')}${pauli(196, 198, .8, false)}${person(216, 196, 1.35, '#4E6B8A', '#E8D7B5')}`,
+  ${mama(122, 196, 1.3)}${pauli(196, 198, .8, false)}${papa(216, 196, 1.35)}`,
 ganges: () => `${sky(['#F4C29A', '#F7DDB8', '#EDE3CF'])}${sun(160, 64, 18, '#FBD98C', .2)}${birds(5, 4, 40, '#6a4a40')}
   ${range(9).map(i => { const x = i * 36, h = 40 + (i * 37) % 30; return `<rect x="${x}" y="${110 - h}" width="34" height="${h}" fill="${['#E8C59A', '#D9A98C', '#E7D2B0', '#C99A7A'][i % 4]}"/>${range(3).map(j => `<rect x="${x + 6 + j * 9}" y="${116 - h}" width="5" height="8" fill="#6B4A3A" opacity=".5"/>`).join('')}${i % 3 === 1 ? `<path d="M${x + 10} ${110 - h} q7 -14 14 0z" fill="#E3A93B"/>` : ''}`; }).join('')}
   ${range(6).map(i => `<rect x="0" y="${110 + i * 4}" width="320" height="4" fill="${i % 2 ? '#C9B08A' : '#D8C09A'}"/>`).join('')}
   ${sea(134, '#B99A7A', '#E8C69A', '#FBE7C4', 5, .6)}${rowboat(110, 160, .9, '#6B4A30', 2)}${rowboat(240, 150, .6, '#7A5A3A', 1)}
   ${range(5).map(i => `<g class="a-bob" ${dl(i)}><path d="M${40 + i * 50} ${172 + (i % 2) * 8} l3 -3 l3 3 z" fill="#E3A93B"/><circle cx="${43 + i * 50}" cy="${168 + (i % 2) * 8}" r="1.4" fill="#FFE7A3" class="a-candle"/></g>`).join('')}
-  ${pauli(150, 132, .6)}${person(166, 132, 1, '#D88A9A', '#E8D7B5')}`,
+  ${pauli(150, 132, .6)}${mama(166, 132, 1)}`,
 taj: () => `<rect width="320" height="200" style="fill:var(--tajsky,#F4D7C6)" class="tajsky"/>${sun(160, 40, 10, '#FFF3D0', .2, 'tajsunfix')}
   <g class="tajstone" style="color:var(--tajstone,#F7F2E8)">${taj(160, 150, 1.25, 'currentColor', 'rgba(140,110,90,.25)')}</g>
   ${mirror(range(5).map(i => `<g transform="translate(${14 + i * 24} ${158 - i * 2})"><path d="M0 0 v-30" stroke="#3E5A3E" stroke-width="3"/><ellipse cx="0" cy="-34" rx="4" ry="14" fill="#3E6A46"/></g>`).join(''))}
   <rect y="150" width="320" height="50" fill="#7A9A6A"/><rect x="146" y="150" width="28" height="50" fill="#9CC0C8" opacity=".9"/><path d="M160 152 v46" stroke="#fff" stroke-width=".6" opacity=".6"/>
   <g opacity=".35" transform="translate(0 302) scale(1 -1)"><g class="tajstone" style="color:var(--tajstone,#F7F2E8)">${taj(160, 150, 1.25, 'currentColor', 'rgba(140,110,90,.25)')}</g></g><rect y="150" width="320" height="50" fill="#7A9A6A" opacity=".6"/><rect x="146" y="150" width="28" height="50" fill="#9CC0C8" opacity=".45"/>
-  ${pauli(120, 194, .7)}${person(100, 194, 1.15, '#D88A9A', '#E8D7B5')}`,
+  ${pauli(120, 194, .7)}${mama(100, 194, 1.15)}`,
 wueste: () => `${sky(['#F3C98A', '#F3D9A8', '#E9B77A'])}${sun(240, 56, 20, '#F9E9C6')}
   ${fort(150, 120, 1.1)}<path d="M0 150 q80 -30 160 -10 q80 -20 160 10 V200 H0z" fill="#E2B56E"/><path d="M0 170 q100 -20 200 0 q60 10 120 -6 V200 H0z" fill="#D29C52"/>
-  <g class="a-caravan">${camel(60, 166, 1, '#9A6A3A')}<g transform="translate(58 146)">${pauli(0, 0, .5, false)}</g>${camel(110, 170, .9, '#A87444')}<g transform="translate(108 152)">${person(0, 0, .85, '#E7A1A8', '#E8D7B5')}</g></g>
+  <g class="a-caravan">${camel(60, 166, 1, '#9A6A3A')}<g transform="translate(58 146)">${pauli(0, 0, .5, false)}</g>${camel(110, 170, .9, '#A87444')}<g transform="translate(108 152)">${mama(0, 0, .85)}</g></g>
   <g class="a-sand">${range(14).map(i => `<path d="M${-20 + i * 26} ${130 + (i % 4) * 14} q20 -4 40 0" stroke="#FBE9C6" stroke-width="1.4" fill="none" opacity=".6"/>`).join('')}</g>`,
 jodhpur: () => `${sky(['#F4D7B0', '#F7E9CF'])}<path d="M40 112 q40 -40 120 -44 q80 4 120 44z" fill="#B88A5A"/>${fort(160, 72, .8, '#C9925A', '#A9763A')}
   ${range(12).map(i => { const x = (i % 6) * 56 - 10, y = 110 + Math.floor(i / 6) * 34; return `<rect x="${x}" y="${y}" width="52" height="40" fill="${['#5B8FC6', '#7FA9D6', '#4A7AB4', '#8FB8DE'][i % 4]}"/><rect x="${x + 8}" y="${y + 8}" width="8" height="12" rx="4" fill="#2A4A74"/><rect x="${x + 30}" y="${y + 8}" width="8" height="12" rx="4" fill="#2A4A74"/>`; }).join('')}
@@ -275,7 +278,7 @@ bahnsteig: () => `${sky(['#1F2A46', '#34405E'])}${stars(18, 6, 60)}<rect y="60" 
   <g transform="translate(62 122)"><path d="M-9 0 q0 -14 9 -15 q9 1 9 15z" fill="#2F5D62"/><path d="M-7 -26 q0 -9 7 -9 q7 0 7 9 l1 14 h-16z" fill="#E8C987"/><circle cx="0" cy="-24" r="5" fill="#F0D2B0"/><circle cx="-2" cy="-24.5" r=".7" fill="#2A2630"/><circle cx="2" cy="-24.5" r=".7" fill="#2A2630"/><path d="M-1.6 -21.5 q1.6 1.2 3.2 0" stroke="#B9443A" stroke-width=".7" fill="none"/>
   <g class="a-wave" style="transform-origin:8px -12px"><path d="M8 -12 l6 -14" stroke="#F0D2B0" stroke-width="3" stroke-linecap="round"/><circle cx="14.5" cy="-27" r="2.2" fill="#F0D2B0"/></g></g>
   ${range(3).map(i => person(132 + i * 72 + (i % 2) * 8, 122, .7, '#4E6B8A', '#7a5a40')).join('')}</g>
-  <g transform="translate(64 182)">${person(0, 0, 1.15, '#D88A9A', '#E8D7B5')}<path d="M3 -18 l8 -10" stroke="#E8D7B5" stroke-width="2.6" stroke-linecap="round" class="a-wave" style="transform-origin:3px -18px"/></g>
+  <g transform="translate(64 182)">${mama(0, 0, 1.15)}<path d="M3 -18 l8 -10" stroke="#E8D7B5" stroke-width="2.6" stroke-linecap="round" class="a-wave" style="transform-origin:3px -18px"/></g>
   ${range(3).map(i => `<g class="a-kiss" ${dl(i * .8)}><path d="M80 160 c-5 -4 -5 -9 0 -7 c5 -2 5 3 0 7z" fill="#E7A1A8" transform="translate(${i * 2} 0)"/></g>`).join('')}`,
 
 /* --- VII Südindien / Sri Lanka --- */
