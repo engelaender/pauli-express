@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Paulina-Express">
-<title>Paulina-Express</title>
+<meta name="apple-mobile-web-app-title" content="Pauli-Express">
+<title>Pauli-Express</title>
 <meta name="claude:search" content="Ein privates Briefarchiv im Stil einer nostalgischen Zugreise: jeder Brief ist ein Waggon mit gezeichnetem Fenster, die Abschriften stehen auf nachempfundenem Briefpapier. Mit Reisekarte, einem Koffer für gesammelte Fundstücke und Briefmarken sowie einer Volltextsuche. Der Zugang ist durch eine Kontrollfrage geschützt.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -475,7 +475,7 @@ button.sv.got::after{content:"✓"}
   <div class="ticket" id="ticket">
     <div class="punch" id="punch"></div>
     <svg class="monogram" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2F5D62"/><circle cx="32" cy="32" r="25" fill="none" stroke="#E3A93B" stroke-width="2"/><path d="M18 26h28v18H18z" fill="#F7EEDB"/><path d="M18 26l14 10 14-10" fill="none" stroke="#B9443A" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="38" r="4" fill="#B9443A"/></svg>
-    <h1>Paulina-Express</h1>
+    <h1>Pauli-Express</h1>
     <div class="route">Berlin · Pai · 2016/17</div>
     <div class="cut"></div>
     <div class="q">Fahrkartenkontrolle.<br>Wie hieß eure weiße Katze?</div>
@@ -490,7 +490,7 @@ button.sv.got::after{content:"✓"}
 <div class="app hidden" id="app">
   <header class="top">
     <button class="iconbtn" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
-    <div class="t">Paulina-Express</div>
+    <div class="t">Pauli-Express</div>
     <button class="iconbtn" data-act="sound" aria-label="Ton"><svg id="sndico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"></svg></button>
   </header>
   <main id="main"></main>
@@ -507,7 +507,7 @@ button.sv.got::after{content:"✓"}
 
 <script type="module">
 /* ====================================================================
-   Paulina-Express – Reisebriefe 2016/17. Vanilla JS, ein Dokument.
+   Pauli-Express – Reisebriefe 2016/17. Vanilla JS, ein Dokument.
    Inhalte liegen verschlüsselt in data/*.bin und werden mit der
    Antwort der Fahrkartenkontrolle entschlüsselt.
    ==================================================================== */
@@ -768,7 +768,7 @@ function holes() {
 function vZug() {
   const n = readable().filter(l => S.read[l.id]).length;
   let h = `<div class="view"><div class="hero">${loco()}
-    <h2>Paulina-Express</h2><p>Briefe an Max · Oktober 2016 bis August 2017</p>
+    <h2>Pauli-Express</h2><p>Briefe an Max · Oktober 2016 bis August 2017</p>
     <div class="fahrkarte" aria-label="${n} von ${readable().length} Briefen gelesen"><span class="caps" style="color:var(--ink3)">Fahrkarte</span><div class="holes">${holes()}</div></div></div>
     <div class="card prolog"><h3>${esc(D.prolog.titel)} · Berlin</h3><p>${esc(D.prolog.text)}</p></div>`;
   D.letters.forEach((l, i) => {
