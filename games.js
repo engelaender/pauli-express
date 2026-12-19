@@ -4,7 +4,7 @@
    ctx.tone(f) spielt einen Ton, ctx.buzz(ms) vibriert.
    Rückgabe: Aufräumfunktion.
    ==================================================================== */
-import { scene, pauli } from './scenes.js';
+import { scene, pauli, swimmer } from './scenes.js';
 
 const range = n => Array.from({ length: n }, (_, i) => i);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,7 +23,7 @@ G.schildkroete = (root, ctx) => {
     <path d="M0 200 q60 -10 120 0 t120 0 t120 0 V220 H0z" fill="#E8D9AE"/>
     <circle id="near" r="44" fill="#DDF8FF" opacity="0"/>
     <g id="tt"><g transform="scale(1.2)"><ellipse cx="0" cy="0" rx="16" ry="11" fill="#5E7F4E"/><path d="M-8 -6 l8 -3 l8 3 l0 7 l-8 3 l-8 -3z" fill="#7C9A5E" stroke="#4A633C"/><ellipse cx="20" cy="0" rx="6" ry="4" fill="#8DA66A"/><circle cx="23" cy="-1" r=".9" fill="#222"/><g class="a-fin" style="transform-origin:4px -8px"><path d="M4 -8 q6 -12 16 -14 q-4 8 -12 15z" fill="#8DA66A"/></g><g class="a-fin" style="transform-origin:4px 8px;animation-direction:alternate-reverse"><path d="M4 8 q6 12 16 14 q-4 -8 -12 -15z" fill="#8DA66A"/></g></g></g>
-    <g id="me">${pauli(0, 18, .62, false)}<rect x="-5" y="-6" width="10" height="4" rx="2" fill="#2F5D62"/></g>
+    <g id="me">${swimmer(0, 0, 1.2)}</g>
     <g id="bub"></g></svg>
     <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Leg den Finger ins Wasser.</p>`;
   const svg = root.querySelector('svg'), tt = root.querySelector('#tt'), me = root.querySelector('#me'), near = root.querySelector('#near');

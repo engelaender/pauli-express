@@ -253,7 +253,7 @@ function stepHtml(l, s, i, n) {
       <div class="ttl"><div class="caps">Waggon ${l.nr}</div><h2>${esc(l.titel)}</h2><div class="sub">${esc(l.land)} · ${esc(l.datum)}</div></div>
       <p class="lead">${esc(l.intro)}</p>
       ${l.verschollen ? '' : `<div class="facts"><b>Geschrieben</b>${esc(l.schreibort)}<br><b style="margin-top:6px">Auf</b>${esc(l.papier)}</div>`}
-      ${navrow(i, n, 'Abfahrt')}`;
+      ${navrow(i, n, 'Abfahrt')}${briefHint(l)}`;
   }
   if (s.t === 'station') {
     const k = l.kapitel[s.i], last = s.i === l.kapitel.length - 1;
@@ -285,6 +285,9 @@ function stepHtml(l, s, i, n) {
     ${nx ? `<button class="btn" data-open="${nx.id}">Nächster Waggon · ${nx.nr} ›</button>` : `<button class="btn" data-act="close">Zur Endstation ›</button>`}</div>`;
   return h;
 }
+const briefHint = l => l.verschollen ? '' : `<button class="envhint" data-act="full" aria-label="Den ganzen Brief ${l.nr} lesen">
+  <span class="ev"><span class="evpaper"><i></i><i></i><i></i></span><span class="evflap"></span><span class="evstamp" style="--c:${l.farbe}">${l.nr}</span></span>
+  <span class="evtxt"><b>Den ganzen Brief lesen</b><span>Brief ${l.nr} · ${l.pages.filter(p => /^Seite/.test(p.label)).length} Seiten, Wort für Wort abgeschrieben</span></span></button>`;
 const wonHtml = l => `<div class="won" style="--c:${l.farbe}"><span class="hole"></span><div><b>Feld ${l.nr} gelocht</b><span style="font-style:italic">${esc(SHORT[l.id])}. Schau auf deine Fahrkarte.</span></div></div>`;
 function startGame(l) {
   const root = $('#game');
