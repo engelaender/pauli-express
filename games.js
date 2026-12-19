@@ -122,15 +122,36 @@ G.los = (root, ctx) => {
   return () => cancelAnimationFrame(raf);
 };
 
-/* IV · In der Schublade suchen */
+/* IV · Die Lücke im Fahrplan: Yangon → Bagan → Vientiane */
 G.schublade = (root, ctx) => {
-  const items = ['Eine Briefmarke aus Laos, ohne Brief.', 'Sand aus Don Det.', 'Ein Busticket nach Vientiane.', 'Ein einzelner Knopf.', 'Eine Postkarte aus Bagan, nie geschrieben.', 'Ein Zettel: „Vielleicht taucht er irgendwann auf.“'];
-  root.innerHTML = `<div class="kommode">${items.map((_, i) => `<button class="lade" data-i="${i}"><span class="knauf"></span></button>`).join('')}</div><p class="gstat" id="gs">Sechs Schubladen. Irgendwo muss er doch sein.</p>`;
-  const open = new Set();
-  root.querySelector('.kommode').addEventListener('click', e => { const b = e.target.closest('.lade'); if (!b || open.has(b.dataset.i)) return;
-    open.add(b.dataset.i); b.classList.add('auf'); b.innerHTML = `<span class="fund">${items[b.dataset.i]}</span>`; ctx.tone(300 + open.size * 50); ctx.buzz(10);
-    root.querySelector('#gs').textContent = open.size < items.length ? `${open.size} von ${items.length} Schubladen offen.` : 'Kein Brief. Aber der Waggon fährt trotzdem mit.';
-    if (open.size === items.length) ctx.win(); });
+  const P = 'M117 200 C108 150 92 112 80 80 C130 70 170 96 205 118 C240 140 270 160 298 168';
+  root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 240" style="touch-action:none">
+    <rect width="320" height="240" fill="#EFE3C4"/>
+    <path d="M0 150 q40 10 70 40 q20 30 60 30 q20 -10 30 20 H0z" fill="#9FC7CF"/><text x="22" y="214" font-size="8" font-style="italic" font-family="Cormorant Garamond,serif" fill="#4E7A84">Andamanensee</text>
+    <path d="M150 0 q30 40 20 90 q-6 40 30 70 q40 20 60 0 q20 -20 60 -16" fill="none" stroke="#D9C79C" stroke-width="1" stroke-dasharray="4 3"/>
+    <path d="M250 60 q20 50 48 100 q10 30 0 70" fill="none" stroke="#8FB8C2" stroke-width="3"/><text x="262" y="96" font-size="7.5" font-style="italic" font-family="Cormorant Garamond,serif" fill="#4E7A84">Mekong</text>
+    ${[[60, 40], [170, 40], [200, 150]].map(([x, y]) => `<path d="M${x} ${y} l10 -14 l10 14z M${x + 14} ${y} l8 -10 l8 10z" fill="#CDB98A"/>`).join('')}
+    <path id="route" d="${P}" fill="none" stroke="#B5412F" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>
+    <path id="done" d="${P}" fill="none" stroke="#B5412F" stroke-width="3" stroke-linecap="round"/>
+    <g id="fog">${[[130, 86, 1.6], [165, 100, 1.9], [205, 118, 1.7], [245, 140, 1.5]].map(([x, y, s], k) => `<g class="a-drift" style="--d:${14 + k * 3}s"><g transform="translate(${x} ${y}) scale(${s})" fill="#FBF6EA" opacity=".92"><ellipse rx="22" ry="8"/><circle cx="-8" cy="-5" r="8"/><circle cx="6" cy="-7" r="10"/></g></g>`).join('')}<text x="186" y="112" text-anchor="middle" font-family="Playfair Display SC,serif" font-size="14" fill="#B9A27A">?</text></g>
+    ${[[117, 200, 'Yangon'], [80, 80, 'Bagan'], [298, 168, 'Vientiane']].map(([x, y, n]) => `<g><circle cx="${x}" cy="${y}" r="5" fill="#FAF3E2" stroke="#1F4E5A" stroke-width="2"/><text x="${x}" y="${y + (n === 'Bagan' ? -10 : 16)}" text-anchor="${n === 'Vientiane' ? 'end' : 'middle'}" font-family="Playfair Display SC,serif" font-size="9" fill="#1F4E5A">${n}</text></g>`).join('')}
+    <g id="bus"><rect x="-9" y="-6" width="18" height="10" rx="2.5" fill="#1F4E5A"/><rect x="-6" y="-4" width="4" height="3" fill="#FBE7A1"/><rect x="0" y="-4" width="4" height="3" fill="#FBE7A1"/><circle cx="-5" cy="5" r="2" fill="#2A2630"/><circle cx="5" cy="5" r="2" fill="#2A2630"/></g></svg>
+    <p class="gstat" id="gs">Yangon, 15. Januar. Brief III endet mit: „Heute abend geht es dann mit dem Bus von Yangon nach Bagan“. Fahr mit dem Finger die Strecke weiter.</p>`;
+  const sv = root.querySelector('svg'), path = root.querySelector('#route'), L = path.getTotalLength(), N = 240;
+  const pts = Array.from({ length: N + 1 }, (_, k) => { const p = path.getPointAtLength(L * k / N); return [p.x, p.y]; });
+  const done = root.querySelector('#done'); done.style.strokeDasharray = L; done.style.strokeDashoffset = L;
+  const bagan = pts.reduce((b, p, k) => Math.hypot(p[0] - 80, p[1] - 80) < Math.hypot(pts[b][0] - 80, pts[b][1] - 80) ? k : b, 0);
+  let prog = 0, drag = false, stage = 0;
+  const place = () => { const [x, y] = pts[prog], [x2, y2] = pts[Math.min(N, prog + 2)]; root.querySelector('#bus').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.atan2(y2 - y, x2 - x) * 180 / Math.PI).toFixed(0)})`); done.style.strokeDashoffset = L * (1 - prog / N); };
+  place();
+  const mv = e => { if (!drag) return; const [mx, my] = svgPoint(sv, e); let best = -1, bd = 34;
+    for (let k = prog; k <= Math.min(N, prog + 30); k++) { const d = Math.hypot(pts[k][0] - mx, pts[k][1] - my); if (d < bd) { bd = d; best = k; } }
+    if (best > prog) { prog = best; place();
+      if (stage === 0 && prog >= bagan) { stage = 1; ctx.tone(523); ctx.buzz(10); root.querySelector('#gs').textContent = 'Bagan. Ab hier fehlt der Brief. Was danach kommt, weiß nur er.'; }
+      if (stage === 1 && prog >= N - 2) { stage = 2; ctx.tone(659); ctx.buzz(20); root.querySelector('#fog').style.transition = 'opacity 1.2s'; root.querySelector('#fog').style.opacity = .35;
+        root.querySelector('#gs').textContent = 'Vientiane, Mitte Februar. „Ich glaube, ich hatte Mitte Februar in Vientiane, Laos, aufgehört“, schreibst du im April. Der Waggon fährt trotzdem mit.'; ctx.win(); } } };
+  sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); drag = true; mv(e); });
+  sv.addEventListener('pointermove', mv); sv.addEventListener('pointerup', () => drag = false);
   return () => {};
 };
 

@@ -91,7 +91,7 @@ const L = id => D.letters.find(l => l.id === id);
 const readable = () => D.letters.filter(l => !l.verschollen);
 const svList = () => D.letters.flatMap(l => (l.souvenirs || []).map((s, k) => ({ ...s, id: `${l.id}-${k}`, l })));
 const PAPER = { b1: 'praege', b2: 'graublau', b3: 'gluecks', b5: 'rosa' };
-const SHORT = { b1: 'Schildkröte', b2: 'Bambusbrücke', b3: 'Porzellanstrand', b4: 'Schublade', b5: 'Masala-Tee', b6: 'Taj Mahal', b7: 'Laternen', b8: 'Pferderennen', b9: 'Plankton' };
+const SHORT = { b1: 'Schildkröte', b2: 'Bambusbrücke', b3: 'Porzellanstrand', b4: 'Fahrplan', b5: 'Masala-Tee', b6: 'Taj Mahal', b7: 'Laternen', b8: 'Pferderennen', b9: 'Plankton' };
 const MARKE = { b1: 'Indonesien', b2: 'Thailand', b3: 'Myanmar', b4: 'Laos', b5: 'Nepal', b6: 'Indien', b7: 'Sri Lanka', b8: 'Vietnam', b9: 'Kambodscha' };
 const YEAR = { b1: '2016', b2: '2016', b3: '2017', b4: '2017', b5: '2017', b6: '2017', b7: '2017', b8: '2017', b9: '2017' };
 function toast(t, h = '') {
