@@ -91,7 +91,8 @@ const L = id => D.letters.find(l => l.id === id);
 const readable = () => D.letters.filter(l => !l.verschollen);
 const svList = () => D.letters.flatMap(l => (l.souvenirs || []).map((s, k) => ({ ...s, id: `${l.id}-${k}`, l })));
 const PAPER = { b1: 'praege', b2: 'graublau', b3: 'gluecks', b5: 'rosa' };
-const SHORT = { b1: 'Schildkröte', b2: 'Bambusbrücke', b3: 'Glückspapier', b4: 'Schublade', b5: 'Gebetsfahnen', b6: 'Taj Mahal', b7: 'Laternen', b8: 'Pferderennen', b9: 'Plankton' };
+const SHORT = { b1: 'Schildkröte', b2: 'Bambusbrücke', b3: 'Porzellanstrand', b4: 'Schublade', b5: 'Masala-Tee', b6: 'Taj Mahal', b7: 'Laternen', b8: 'Pferderennen', b9: 'Plankton' };
+const MARKE = { b1: 'Indonesien', b2: 'Thailand', b3: 'Myanmar', b4: 'Laos', b5: 'Nepal', b6: 'Indien', b7: 'Sri Lanka', b8: 'Vietnam', b9: 'Kambodscha' };
 const YEAR = { b1: '2016', b2: '2016', b3: '2017', b4: '2017', b5: '2017', b6: '2017', b7: '2017', b8: '2017', b9: '2017' };
 function toast(t, h = '') {
   let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.append(el); }
@@ -116,10 +117,10 @@ async function tryUnlock(ans, silent) {
   } catch (e) { if (!silent) console.warn(e); return false; }
 }
 async function gateGo() {
-  const btn = $('#go'); btn.disabled = true; $('#hint').textContent = '';
-  const ok = await tryUnlock($('#ans').value); btn.disabled = false;
+  const btn = $('#go'); btn.disabled = true; $('#hint').textContent = ''; btn.textContent = 'Wird gelocht …';
+  const ok = await tryUnlock($('#ans').value); btn.disabled = false; btn.textContent = 'Fahrkarte lochen';
   if (!ok) { $('#ticket').classList.remove('shake'); void $('#ticket').offsetWidth; $('#ticket').classList.add('shake'); buzz(80);
-    $('#hint').textContent = 'Leider nein. Kleiner Hinweis: Sie war weiß.'; return; }
+    $('#hint').textContent = 'Leider nein. Kleiner Tipp: Der Name fängt mit F an.'; return; }
   $('#punch').classList.add('on'); thunk(); buzz(30); setTimeout(start, 600);
 }
 $('#go').addEventListener('click', gateGo);
@@ -195,27 +196,30 @@ function vZug() {
 
 /* ---------- Abteil: die geführte Reise ---------- */
 let curL = null, curStep = 0, cleanup = null, dir = 1;
-const steps = l => [{ t: 'titel' }, ...l.kapitel.map((k, i) => ({ t: 'station', i })), { t: 'spiel' }, { t: 'ende' }];
+const steps = l => { const s = [{ t: 'titel' }]; l.kapitel.forEach((k, i) => { s.push({ t: 'station', i }); if (i === l.spiel.nach) s.push({ t: 'spiel' }); }); s.push({ t: 'ende' }); return s; };
+const gameStep = l => steps(l).findIndex(s => s.t === 'spiel');
+let peek = false;
 function openLetter(id, opts = {}) {
-  curL = L(id); S.last = id;
+  curL = L(id); S.last = id; peek = !!opts.peek;
   const st = steps(curL);
   curStep = opts.step != null ? opts.step : (S.read[id] ? 0 : Math.min(S.pos[id] || 0, st.length - 1));
   save();
   const ab = $('#abteil'); renderAbteil(); ab.classList.add('open'); ab.setAttribute('aria-hidden', 'false'); ab.scrollTop = 0;
   document.body.style.overflow = 'hidden'; chug();
-  if (opts.full) setTimeout(() => openFull(opts.page), 350);
+  if (opts.full) setTimeout(() => openFull(opts.page, opts.q), 350);
 }
 function closeLetter() {
   cleanup?.(); cleanup = null;
   const ab = $('#abteil'); ab.classList.remove('open'); ab.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
-  render();
+  const id = curL?.id; render();
+  if (S.tab === 'zug' && id) requestAnimationFrame(() => $(`.wg[data-open="${id}"]`)?.scrollIntoView({ block: 'center' }));
 }
 function renderAbteil() {
   const l = curL, st = steps(l), n = st.length;
   $('#abinner').innerHTML = `<div style="--c:${l.farbe}">
     <div class="abbar"><div class="row"><button class="backbtn" data-act="close">${ICON.back}Zum Zug</button><div class="mid">Waggon ${l.nr}</div>
       ${l.verschollen ? '<span style="width:84px"></span>' : `<button class="briefbtn" data-act="full">${ICON.brief}Brief</button>`}</div>
-      <div class="rail">${st.map((s, i) => `<button data-step="${i}" style="left:${(i / (n - 1) * 100).toFixed(2)}%" aria-label="${s.t === 'station' ? esc(l.kapitel[s.i].ort) : s.t}"></button>`).join('')}<span class="loc"></span></div></div>
+      <div class="rail">${st.map((s, i) => `<button data-step="${i}" style="left:${(i / (n - 1) * 100).toFixed(2)}%" aria-label="${s.t === 'station' ? esc(l.kapitel[s.i].ort) : { titel: 'Anfang', spiel: 'Spiel', ende: 'Ende' }[s.t]}"></button>`).join('')}<span class="loc"></span></div></div>
     <div class="stage" id="stage"></div></div>`;
   $('.rail .loc').innerHTML = ICON.loc;
   showStep(curStep, 0);
@@ -226,14 +230,14 @@ function renderAbteil() {
 }
 function go(i) {
   const n = steps(curL).length; if (i < 0 || i >= n || i === curStep) return;
-  dir = i > curStep ? 1 : -1; curStep = i; showStep(i, dir); if (dir > 0) chug();
+  dir = i > curStep ? 1 : -1; curStep = i; peek = false; showStep(i, dir); if (dir > 0) chug();
   $('#abteil').scrollTo({ top: 0, behavior: 'smooth' });
 }
 function showStep(i, d) {
   cleanup?.(); cleanup = null;
   const l = curL, st = steps(l), s = st[i], n = st.length;
-  if (!S.read[l.id]) { S.pos[l.id] = Math.max(S.pos[l.id] || 0, i); }
-  if (s.t === 'ende' && !S.read[l.id]) { S.read[l.id] = Date.now(); l._fresh = true; }
+  if (!peek && !S.read[l.id]) { S.pos[l.id] = Math.max(S.pos[l.id] || 0, i); }
+  if (!peek && s.t === 'ende' && !S.read[l.id]) { S.read[l.id] = Date.now(); l._fresh = true; }
   save();
   $$('.rail button').forEach((b, k) => { b.classList.toggle('cur', k === i); b.classList.toggle('done', k < i); });
   $('.rail .loc').style.left = (i / (n - 1) * 100) + '%';
@@ -249,31 +253,31 @@ function navrow(i, n, label) {
 }
 function stepHtml(l, s, i, n) {
   if (s.t === 'titel') {
-    return `${film(`film/${l.id}.mp4`, l.szene, 'Waggon ' + l.nr, l.land.split(' · ')[0] + ' ' + YEAR[l.id])}
+    return `${film(`film/${l.id}.mp4`, l.szene, 'Waggon ' + l.nr, MARKE[l.id] + ' ' + YEAR[l.id])}
       <div class="ttl"><div class="caps">Waggon ${l.nr}</div><h2>${esc(l.titel)}</h2><div class="sub">${esc(l.land)} · ${esc(l.datum)}</div></div>
       <p class="lead">${esc(l.intro)}</p>
       ${l.verschollen ? '' : `<div class="facts"><b>Geschrieben</b>${esc(l.schreibort)}<br><b style="margin-top:6px">Auf</b>${esc(l.papier)}</div>`}
-      ${navrow(i, n, 'Abfahrt')}${briefHint(l)}`;
+      ${navrow(i, n, 'Abfahrt')}<p class="swipehint">Du kannst auch nach links wischen.</p>${briefHint(l)}`;
   }
   if (s.t === 'station') {
-    const k = l.kapitel[s.i], last = s.i === l.kapitel.length - 1;
+    const k = l.kapitel[s.i], nxt = steps(l)[i + 1].t;
     return `<div class="sign"><span>${esc(k.ort)}</span></div>
       <div class="frame">${scene(k.szene)}</div>
       <p class="tell">${esc(k.text)}</p>
       ${k.zitat ? `<blockquote class="scrap p-${PAPER[l.id] || 'weiss'}"><span class="qm">„</span>${esc(k.zitat)}<span class="qm">“</span><span class="from">aus Brief ${l.nr}</span></blockquote>` : ''}
       ${k.zeichnung ? `<div class="scrapdraw">${gewitter()}</div>` : ''}
-      ${navrow(i, n, last ? 'Zum Spiel' : 'Weiterfahren')}`;
+      ${navrow(i, n, nxt === 'spiel' ? 'Zum Spiel' : nxt === 'ende' ? 'Zum Ende der Strecke' : 'Weiterfahren')}`;
   }
   if (s.t === 'spiel') {
     const g = l.spiel, won = S.won[l.id];
-    return `<div class="gamehead"><div class="caps" style="color:var(--c);filter:brightness(.8)">Kleines Spiel · Waggon ${l.nr}</div><h3>${esc(g.titel)}</h3><p>${esc(g.hilfe)}</p></div>
+    return `<div class="gamehead"><div class="caps" style="color:var(--c);filter:brightness(.8)">Kleines Spiel · Waggon ${l.nr} · ${esc(l.kapitel[g.nach].ort)}</div><h3>${esc(g.titel)}</h3><p>${esc(g.hilfe)}</p></div>
       <div class="gamecard nogesture" id="game"></div><div id="wonbox">${won ? wonHtml(l) : ''}</div>
       <div class="navrow">${`<button class="prev" data-step="${i - 1}" aria-label="Zurück">${ICON.prev}</button>`}<button class="btn ${won ? '' : 'ghost'}" data-step="${i + 1}" id="gamenext">${won ? 'Weiter ›' : 'Überspringen ›'}</button></div>`;
   }
   // Ende
   const nx = D.letters[D.letters.indexOf(l) + 1];
   let h = `<div class="ttl"><div class="caps">Waggon ${l.nr} · Ende der Strecke</div><h2>${esc(l.titel)}</h2></div>
-    <div class="stamped"><div class="pst" style="--c:${l.farbe}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${esc(l.land.split(' · ')[0])}</span></div></div></div>
+    <div class="stamped"><div class="pst" style="--c:${l.farbe}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${MARKE[l.id]}</span></div></div></div>
     <p class="small" style="margin:10px 0 0">Die Briefmarke klebt jetzt im Koffer.</p></div>`;
   if (!l.verschollen) {
     h += `<div class="endblock"><button class="bigopen" data-act="full" id="fullbtn">${ICON.brief.replace('<svg', '<svg style="color:var(--tinte)"')}<div><b>Den ganzen Brief lesen</b><span>${esc(l.pages.filter(p => /^Seite/.test(p.label)).length)} Seiten, Wort für Wort abgeschrieben</span></div></button>
@@ -300,9 +304,9 @@ function startGame(l) {
     },
   });
 }
-function openFull(page) {
+function openFull(page, q) {
   const st = steps(curL);
-  if (curStep !== st.length - 1) { curStep = st.length - 1; showStep(curStep, 1); }
+  if (curStep !== st.length - 1) { const was = peek; peek = !S.read[curL.id] && !((S.pos[curL.id] || 0) >= st.length - 2); curStep = st.length - 1; showStep(curStep, 1); peek = was; }
   const box = $('#full'); if (!box) return;
   if (!box.innerHTML) {
     box.innerHTML = `<div class="modes"><button class="chip" data-mode="lese" aria-pressed="${S.mode === 'lese'}">Lesefassung</button><button class="chip" data-mode="genau" aria-pressed="${S.mode === 'genau'}">Wie geschrieben</button></div>
@@ -310,7 +314,10 @@ function openFull(page) {
     drawDrawings(box); markSv();
     $('#fullbtn').querySelector('b').textContent = 'Der ganze Brief';
   }
-  setTimeout(() => (page != null ? $(`#pg-${page}`) : box).scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  let tgt = page != null ? $(`#pg-${page}`) : box;
+  if (q && page != null && tgt) { const w = document.createTreeWalker(tgt, NodeFilter.SHOW_TEXT); let nd; const lq = q.toLowerCase();
+    while ((nd = w.nextNode())) { const ix = nd.data.toLowerCase().indexOf(lq); if (ix >= 0 && !nd.parentElement.closest('del,.n')) { const r = document.createRange(); r.setStart(nd, ix); r.setEnd(nd, ix + q.length); const m = document.createElement('mark'); m.className = 'hit'; r.surroundContents(m); tgt = m; break; } } }
+  setTimeout(() => tgt.scrollIntoView({ behavior: 'smooth', block: tgt.tagName === 'MARK' ? 'center' : 'start' }), 80);
 }
 function markSv() { $$('button.sv').forEach(b => b.classList.toggle('got', !!S.sv[b.dataset.sv])); }
 function getSv(id) {
@@ -332,7 +339,7 @@ async function geo() {
 }
 let mapSel = null;
 function vKarte() {
-  return `<div class="view"><div class="chips" id="mchips"><button class="chip" data-map="" aria-pressed="${!mapSel}">Ganze Reise</button>${D.letters.map(l => `<button class="chip" style="--c:${l.farbe}" data-map="${l.id}" aria-pressed="${mapSel === l.id}">${l.nr} · ${esc(l.land.split(' · ')[0])}</button>`).join('')}</div>
+  return `<div class="view"><div class="chips" id="mchips"><button class="chip" data-map="" aria-pressed="${!mapSel}">Ganze Reise</button>${D.letters.map(l => `<button class="chip" style="--c:${l.farbe}" data-map="${l.id}" aria-pressed="${mapSel === l.id}">${l.nr} · ${esc(l.land)}</button>`).join('')}</div>
     <div class="mapwrap" id="bigmap" style="min-height:300px"></div>
     <p class="small center" style="margin:12px 0 20px">Durchgezogen: gelesene Waggons. Gepunktet: noch vor dir. Punkte antippen.</p></div>`;
 }
@@ -342,8 +349,8 @@ async function drawMap(box = $('#bigmap'), only = mapSel ? L(mapSel) : null) {
   let G; try { G = await geo(); } catch (e) { box.innerHTML = `<p class="small center" style="padding:60px 20px">Die Karte braucht beim ersten Mal eine Internetverbindung.</p>`; return; }
   const { d3 } = G, W = 400, letters = only ? [only] : D.letters;
   const pts = letters.flatMap(l => l.stops.map(s => [s.lon, s.lat])), ext = { type: 'MultiPoint', coordinates: pts };
-  const H = only ? 320 : 440;
-  const proj = d3.geoMercator().fitExtent([[30, 30], [W - 30, H - 30]], ext);
+  const H = only ? 320 : 520;
+  const proj = d3.geoMercator().fitExtent([[48, 40], [W - 48, H - 40]], ext);
   if (only && only.stops.length < 3) proj.scale(Math.min(proj.scale(), 2400)).center(d3.geoCentroid(ext)).translate([W / 2, H / 2]);
   const path = d3.geoPath(proj), grat = d3.geoGraticule().step([5, 5])();
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Karte der Reise"><rect width="${W}" height="${H}" class="sea"/><path d="${path(grat)}" class="grat"/><path d="${path(G.land)}" class="land"/><path d="${path(G.borders)}" class="border"/>`;
@@ -354,13 +361,17 @@ async function drawMap(box = $('#bigmap'), only = mapSel ? L(mapSel) : null) {
     s += `<path d="${path({ type: 'LineString', coordinates: seq.map(p => [p.lon, p.lat]) })}" class="route ${S.read[l.id] || only ? '' : 'unread'}" stroke="${l.farbe}"/>`;
     prev = l.stops[l.stops.length - 1];
   });
-  const seen = new Set(), big = ['Jakarta', 'Bangkok', 'Yangon', 'Kathmandu', 'Delhi', 'Kolkata', 'Colombo', 'Hanoi', 'Saigon', 'Pai', 'Phnom Penh', 'Bangalore', 'Vientiane', 'Jaisalmer'];
+  const seen = new Set(), boxes = [], big = ['Jakarta', 'Bangkok', 'Yangon', 'Kathmandu', 'Delhi', 'Kolkata', 'Colombo', 'Hanoi', 'Saigon', 'Pai', 'Phnom Penh', 'Bangalore', 'Vientiane', 'Jaisalmer'];
+  const dots = letters.flatMap(l => l.stops.map(p => proj([p.lon, p.lat])));
+  dots.forEach(([x, y]) => boxes.push([x - 5, y - 5, x + 5, y + 5]));
+  let labels = '';
   letters.forEach(l => l.stops.forEach((p, i) => {
     const [x, y] = proj([p.lon, p.lat]);
-    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${only ? 5 : 3.6}" fill="${l.farbe}" class="stopdot" data-stop="${l.id}|${i}" style="cursor:pointer"/>`;
-    if ((only || !seen.has(p.n)) && (only || big.includes(p.n))) { s += `<text x="${(x + 6).toFixed(1)}" y="${(y + 3).toFixed(1)}" class="maplabel">${esc(p.n)}</text>`; seen.add(p.n); }
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${only ? 5.5 : 4.2}" fill="${l.farbe}" class="stopdot"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="transparent" data-stop="${l.id}|${i}" style="cursor:pointer"/>`;
+    if ((only || !seen.has(p.n)) && (only || big.includes(p.n))) { const w = p.n.length * 6.2 + 4; let lx = x + 7; if (lx + w > W - 4) lx = x - 7 - w;
+      const bx = [lx, y - 8, lx + w, y + 4]; if (!boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]))) { boxes.push(bx); labels += `<text x="${lx.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" class="maplabel">${esc(p.n)}</text>`; seen.add(p.n); } }
   }));
-  s += `</svg>`; box.innerHTML = s;
+  s += labels + `</svg>`; box.innerHTML = s;
   box.onclick = e => { const c = e.target.closest('[data-stop]'); $('.maptip', box)?.remove(); if (!c) return;
     const [id, i] = c.dataset.stop.split('|'), l = L(id), p = l.stops[i];
     box.insertAdjacentHTML('beforeend', `<div class="maptip"><div><span class="caps" style="color:var(--saffron)">Waggon ${l.nr}</span><br>${esc(p.n)}</div>${box.id === 'bigmap' ? `<button class="btn warm" data-open="${l.id}">Einsteigen</button>` : ''}</div>`); };
@@ -377,7 +388,7 @@ function vKoffer() {
     </div></div>
     <div class="sectionh">Briefmarken · ${D.letters.filter(l => S.read[l.id]).length} von ${D.letters.length}</div>
     <p class="small center" style="margin:0">Für jeden Waggon, den du bis zum Ende fährst, eine.</p>
-    <div class="stamps">${D.letters.map(l => `<button class="pstamp ${S.read[l.id] ? '' : 'off'}" style="--c:${l.farbe}" data-open="${l.id}" aria-label="Briefmarke ${l.nr}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${esc(l.land.split(' · ')[0])}</span></div></div></button>`).join('')}</div>
+    <div class="stamps">${D.letters.map(l => `<button class="pstamp ${S.read[l.id] ? '' : 'off'}" style="--c:${l.farbe}" data-open="${l.id}" aria-label="Briefmarke ${l.nr}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${MARKE[l.id]}</span></div></div></button>`).join('')}</div>
     <div style="height:24px"></div></div>`;
 }
 
@@ -455,10 +466,9 @@ document.addEventListener('click', e => {
   if (!t) return;
   const ds = t.dataset;
   if (ds.tab) { S.tab = ds.tab; save(); render(); scrollTo(0, 0); return; }
-  if (ds.open) { $('#ov')?.remove(); if ($('#abteil.open')) { cleanup?.(); cleanup = null; } openLetter(ds.open, ds.page != null ? { full: true, page: +ds.page } : {}); return; }
+  if (ds.open) { $('#ov')?.remove(); if ($('#abteil.open')) { cleanup?.(); cleanup = null; } openLetter(ds.open, ds.page != null ? { full: true, page: +ds.page, q: (S.q || '').trim() } : {}); return; }
   if (ds.step != null) { go(+ds.step); return; }
-  if (ds.field) { const l = L(ds.field); if (S.won[l.id]) toast(`Gelocht am ${new Date(S.won[l.id]).toLocaleDateString('de-DE')}.`, `Feld ${l.nr} · ${SHORT[l.id]}`);
-    else toast(`Dieses Feld lochst du in Waggon ${l.nr}, beim Spiel „${l.spiel.titel}“.`, `Feld ${l.nr}`); buzz(8); return; }
+  if (ds.field) { const l = L(ds.field); buzz(8); openLetter(l.id, { step: gameStep(l), peek: true }); return; }
   if (ds.mode) { S.mode = ds.mode; save(); $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode)); $('.papers')?.classList.toggle('lese', S.mode === 'lese'); return; }
   if (ds.theme) { S.theme = ds.theme; save(); applyTheme(); $$('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === S.theme)); return; }
   if (ds.map != null && t.classList.contains('chip')) { mapSel = ds.map || null; $$('#mchips .chip').forEach(b => b.setAttribute('aria-pressed', (b.dataset.map || null) === mapSel)); drawMap(); return; }

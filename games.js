@@ -21,9 +21,8 @@ G.schildkroete = (root, ctx) => {
     <defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC7D6"/><stop offset="1" stop-color="#1E5A7A"/></linearGradient></defs>
     <rect width="320" height="220" fill="url(#gw)"/>${range(6).map(i => `<path d="M${i * 60} 0 l18 0 l-30 220 l-12 0z" fill="#fff" opacity=".06"/>`).join('')}
     <path d="M0 200 q60 -10 120 0 t120 0 t120 0 V220 H0z" fill="#E8D9AE"/>
-    <circle id="near" r="44" fill="#DDF8FF" opacity="0"/>
+    <circle id="near" r="44" fill="#DDF8FF" opacity="0"/><g id="me">${swimmer(0, 0, 1.2)}</g>
     <g id="tt"><g transform="scale(1.2)"><ellipse cx="0" cy="0" rx="16" ry="11" fill="#5E7F4E"/><path d="M-8 -6 l8 -3 l8 3 l0 7 l-8 3 l-8 -3z" fill="#7C9A5E" stroke="#4A633C"/><ellipse cx="20" cy="0" rx="6" ry="4" fill="#8DA66A"/><circle cx="23" cy="-1" r=".9" fill="#222"/><g class="a-fin" style="transform-origin:4px -8px"><path d="M4 -8 q6 -12 16 -14 q-4 8 -12 15z" fill="#8DA66A"/></g><g class="a-fin" style="transform-origin:4px 8px;animation-direction:alternate-reverse"><path d="M4 8 q6 12 16 14 q-4 -8 -12 -15z" fill="#8DA66A"/></g></g></g>
-    <g id="me">${swimmer(0, 0, 1.2)}</g>
     <g id="bub"></g></svg>
     <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Leg den Finger ins Wasser.</p>`;
   const svg = root.querySelector('svg'), tt = root.querySelector('#tt'), me = root.querySelector('#me'), near = root.querySelector('#near');
@@ -38,9 +37,9 @@ G.schildkroete = (root, ctx) => {
     tx = 160 + Math.sin(t * .45) * 110; ty = 105 + Math.sin(t * .9) * 48;
     const ang = Math.atan2(Math.cos(t * .9) * 48 * .9, Math.cos(t * .45) * 110 * .45) * 180 / Math.PI;
     tt.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${ang.toFixed(1)})`);
-    me.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
+    me.setAttribute('transform', `translate(${(mx - 10).toFixed(1)} ${(my - 30).toFixed(1)})`);
     near.setAttribute('cx', tx); near.setAttribute('cy', ty);
-    const d = Math.hypot(mx - tx, my - ty), close = on && d < 46;
+    const d = Math.hypot(mx - 10 - tx, my - 30 - ty), close = on && d < 50;
     near.setAttribute('opacity', close ? .22 : 0);
     if (close && !done) { got += dt; const m = Math.floor(got / NEED * 5); if (m > lastMin) { lastMin = m; ctx.tone(520 + m * 80); ctx.buzz(8); } }
     root.querySelector('#gf').style.width = Math.min(100, got / NEED * 100) + '%';
@@ -52,67 +51,75 @@ G.schildkroete = (root, ctx) => {
   return () => cancelAnimationFrame(raf);
 };
 
-/* II · Die Bambusbrücke bauen */
+/* II · Über die Bambusbrücke laufen */
 G.bruecke = (root, ctx) => {
-  const N = 6, gw = 40, x0 = 40;
-  root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 220">
+  root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 220" style="touch-action:manipulation">
     <rect width="320" height="220" fill="#CFE3D2"/><circle cx="270" cy="40" r="18" fill="#F6D98A"/>
     <path d="M0 80 q60 -24 110 -6 q50 -20 100 0 q50 -20 110 6 V220 H0z" fill="#9CBFA0"/>
     <rect y="120" width="320" height="100" fill="#B8D58C"/>${range(6).map(i => `<path d="M-10 ${132 + i * 15} q170 -6 340 2" stroke="#8DB46A" stroke-width="1.4" fill="none"/>`).join('')}
-    <rect x="0" y="146" width="${x0}" height="8" fill="#C9A45C"/><rect x="${x0 + N * gw}" y="146" width="${320 - x0 - N * gw}" height="8" fill="#C9A45C"/>
-    ${range(N + 1).map(i => `<path d="M${x0 + i * gw} 146 v28" stroke="#A9843F" stroke-width="3"/>`).join('')}
-    <g id="placed"></g><g id="fall"></g>
-    <line id="rope" x1="160" y1="0" x2="160" y2="60" stroke="#7A5A3A" stroke-width="1.2"/>
-    <g id="plank"><rect x="-${gw / 2}" y="-4" width="${gw}" height="8" rx="2" fill="#D9B46A" stroke="#A9843F"/></g>
-    <rect id="target" x="${x0}" y="144" width="${gw}" height="12" fill="none" stroke="#fff" stroke-dasharray="3 3" stroke-width="1.4"/>
-    <g id="walker">${pauli(0, 0, .62)}</g></svg>
-    <p class="gstat" id="gs">0 von ${N} Planken liegen.</p>`;
-  const $ = s => root.querySelector(s); let k = 0, t0 = performance.now(), raf, px = 160, busy = false, wx = 20;
-  const loop = now => {
-    const t = (now - t0) / 1000;
-    if (!busy) { px = 160 + Math.sin(t * (1.3 + k * .12)) * 125; $('#plank').setAttribute('transform', `translate(${px.toFixed(1)} 64)`); $('#rope').setAttribute('x1', 160); $('#rope').setAttribute('x2', px.toFixed(1)); }
-    wx += ((k ? x0 + k * gw - gw / 2 : 20) - wx) * .06; $('#walker').setAttribute('transform', `translate(${wx.toFixed(1)} 146)`);
-    raf = requestAnimationFrame(loop);
-  };
+    <g id="deck"></g><g id="me"><g id="hop">${pauli(0, 0, .7)}</g></g>
+    <rect x="0" y="0" width="320" height="220" fill="transparent"/></svg>
+    <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Tippe, um über eine lose Planke zu springen.</p>`;
+  const $ = s => root.querySelector(s), L = 1200, P = 16; // Weglänge, Plankenbreite
+  const gaps = new Set([14, 22, 29, 37, 44, 50, 57, 63, 68]);
+  let pos = 0, vy = 0, y = 0, raf, last = performance.now(), done = false, fall = 0, jumps = 0;
+  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!done && !fall) pos += 52 * dt;
+    if (y < 0 || vy < 0) { vy += 420 * dt; y = Math.min(0, y + vy * dt); if (y === 0) vy = 0; }
+    const off = pos - 80; let deck = '';
+    for (let k = Math.floor(off / P); k < Math.floor(off / P) + 22; k++) { const x = k * P - off; if (k < 0 || k * P > L) continue;
+      if (gaps.has(k)) deck += `<rect x="${x.toFixed(1)}" y="158" width="${P}" height="4" fill="#7A9A5A" opacity=".5"/>`;
+      else deck += `<rect x="${x.toFixed(1)}" y="150" width="${P - 1}" height="8" fill="${k % 2 ? '#D9B46A' : '#CFA85E'}"/><path d="M${(x + 2).toFixed(1)} 158 v14" stroke="#A9843F" stroke-width="2"/>`; }
+    $('#deck').innerHTML = deck;
+    const under = Math.floor(pos / P);
+    if (!done && !fall && y === 0 && gaps.has(under)) { fall = 1; ctx.buzz(60); ctx.tone(180); $('#gs').textContent = 'Plumps, in den Reis! Nochmal ein Stück zurück.'; }
+    if (fall) { fall += dt; $('#me').setAttribute('transform', `translate(80 ${150 + fall * 60})`); if (fall > .8) { fall = 0; pos = Math.max(0, (under - 3) * P); } }
+    else $('#me').setAttribute('transform', `translate(80 ${(150 + y).toFixed(1)})`);
+    $('#gf').style.width = Math.min(100, pos / L * 100) + '%';
+    if (!done && pos >= L) { done = true; $('#gs').textContent = 'Einen ganzen Kilometer durch die Reisfelder.'; ctx.win(); }
+    raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
-  const tap = () => {
-    if (busy || k >= N) return; busy = true;
-    const cx = x0 + k * gw + gw / 2, ok = Math.abs(px - cx) < 17;
-    const p = $('#plank'); p.style.transition = 'transform .35s cubic-bezier(.5,0,.8,.6)';
-    if (ok) { p.setAttribute('transform', `translate(${cx} 150)`); ctx.tone(440 + k * 60); ctx.buzz(10);
-      setTimeout(() => { $('#placed').insertAdjacentHTML('beforeend', `<rect x="${cx - gw / 2}" y="146" width="${gw}" height="8" fill="#D9B46A" stroke="#A9843F"/>`); k++;
-        $('#target').setAttribute('x', x0 + k * gw); if (k >= N) { $('#target').remove(); $('#gs').textContent = 'Einen Kilometer durch die Reisfelder.'; ctx.win(); } else $('#gs').textContent = `${k} von ${N} Planken liegen.`;
-        p.style.transition = ''; busy = false; }, 380); }
-    else { p.setAttribute('transform', `translate(${px.toFixed(1)} 240) rotate(40)`); ctx.tone(180); ctx.buzz(40); $('#gs').textContent = 'Plumps, in den Reis. Neue Planke!';
-      setTimeout(() => { p.style.transition = ''; busy = false; }, 500); }
-  };
-  root.querySelector('svg').addEventListener('pointerdown', tap);
+  root.querySelector('svg').addEventListener('pointerdown', e => { e.preventDefault(); if (y === 0 && !fall && !done) { vy = -190; y = -0.1; jumps++; ctx.tone(520, .04); } });
   return () => cancelAnimationFrame(raf);
 };
 
-/* III · Das Glückspapier freirubbeln */
+/* III · Mit Fieber zum Porzellanstrand */
 G.los = (root, ctx) => {
-  root.innerHTML = `<div class="los"><div class="los-in">
-      <div class="los-c">萬</div><div class="los-t">Weiß wie Porzellan.<br><small>Ein Strand für dich allein,<br>am Ende einer Palmenallee.</small></div></div>
-    <canvas id="lc"></canvas></div><p class="gstat" id="gs">Mit dem Finger über das Gold streichen.</p>`;
-  const cv = root.querySelector('#lc'), box = root.querySelector('.los'); let done = false, cnt = 0;
-  const setup = () => {
-    const r = box.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr;
-    const c = cv.getContext('2d'); c.scale(dpr, dpr);
-    const g = c.createLinearGradient(0, 0, r.width, r.height); g.addColorStop(0, '#F3D27A'); g.addColorStop(.45, '#C9A24A'); g.addColorStop(.55, '#EFE6C8'); g.addColorStop(1, '#B7922F');
-    c.fillStyle = g; c.fillRect(0, 0, r.width, r.height);
-    c.fillStyle = 'rgba(160,110,30,.35)'; c.font = `${r.width * .5}px 'Noto Serif CJK SC',serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('福', r.width / 2, r.height / 2);
-    c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 34; return c;
-  };
-  let c = null, lx = null, ly = null;
-  requestAnimationFrame(() => c = setup());
-  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); [lx, ly] = pos(e); });
-  cv.addEventListener('pointermove', e => { if (lx == null || !c) return; const [x, y] = pos(e); c.beginPath(); c.moveTo(lx, ly); c.lineTo(x, y); c.stroke(); lx = x; ly = y;
-    if (++cnt % 12 === 0 && !done) { ctx.buzz(4); const d = c.getImageData(0, 0, cv.width, cv.height).data; let clear = 0; for (let i = 3; i < d.length; i += 64) if (d[i] === 0) clear++;
-      const frac = clear / (d.length / 64); if (frac > .5) { done = true; cv.style.transition = 'opacity .8s'; cv.style.opacity = 0; root.querySelector('#gs').textContent = 'Glück gehabt.'; ctx.win(); } } });
-  cv.addEventListener('pointerup', () => lx = null);
-  return () => {};
+  root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 200" style="touch-action:none;-webkit-user-select:none">
+    <defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCE7B0"/><stop offset="1" stop-color="#F7D58C"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#hs)"/><circle cx="280" cy="34" r="20" fill="#FFF3C8"/><circle cx="280" cy="34" r="34" fill="#FFF3C8" opacity=".35"/>
+    <g id="world"></g><g transform="translate(90 168)" id="me">${pauli(0, 0, .75)}</g>
+    <g transform="translate(18 18)"><rect x="0" y="0" width="12" height="96" rx="6" fill="#FFFFFF" stroke="#C9443A" stroke-width="1.5"/><rect id="merc" x="3" y="60" width="6" height="33" rx="3" fill="#C9443A"/><circle cx="6" cy="100" r="9" fill="#C9443A"/>
+      <text x="20" y="10" font-size="7" font-family="Playfair Display SC,serif" fill="#8a3a2a">40°</text><text x="20" y="92" font-size="7" font-family="Playfair Display SC,serif" fill="#8a3a2a">37°</text></g></svg>
+    <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Halt den Finger gedrückt, um zu gehen. Im Schatten der Palmen kühlst du ab.</p>`;
+  const $ = s => root.querySelector(s), L = 1400; const palms = [180, 330, 470, 640, 790, 960, 1110, 1250];
+  let pos = 0, heat = .15, hold = false, tired = false, raf, last = performance.now(), done = false;
+  const sv = root.querySelector('svg');
+  sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); hold = true; });
+  sv.addEventListener('pointerup', () => hold = false); sv.addEventListener('pointercancel', () => hold = false);
+  const palmSvg = x => `<g transform="translate(${x.toFixed(1)} 0)"><ellipse cx="0" cy="176" rx="34" ry="7" fill="#7A6A40" opacity=".28"/><path d="M0 176 Q-4 130 4 92" stroke="#7A5A3A" stroke-width="4" fill="none"/>${[[-26, 6], [-18, -8], [-6, -14], [10, -12], [22, -4], [26, 8]].map(([a, b]) => `<path d="M4 92 q${a * .5} ${b - 8} ${a} ${b + 8}" stroke="#3E6B4A" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>`;
+  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; const off = pos - 90;
+    const shade = palms.some(p => Math.abs(p - pos) < 30);
+    if (!done) { if (tired && heat < .6) tired = false; if (hold && !tired) pos += 60 * dt; heat += (hold && !tired ? (shade ? -.05 : .12) : (shade ? -.4 : -.05)) * dt; heat = clamp(heat, 0, 1); }
+    let w = `<rect y="176" width="320" height="24" fill="#E8D2A0"/>`;
+    const beach = L + 40 - off; if (beach < 340) { const bx = beach.toFixed(1);
+      w += `<rect x="0" y="112" width="320" height="64" fill="#6CC4C8"/><rect x="0" y="112" width="320" height="14" fill="#A6E0DE"/><g transform="translate(${bx} 0)">${[0, 1, 2].map(i => `<path d="M${20 + i * 60} ${126 + i * 9} h28" stroke="#fff" stroke-width="1.4" opacity=".7"/>`).join('')}
+      <path d="M-40 200 Q-10 160 30 156 Q200 150 420 154 V200z" fill="#FBFAF4"/><path d="M30 156 Q200 150 420 154" stroke="#E6E2D6" stroke-width="2" fill="none"/>
+      <g transform="translate(150 158)"><path d="M-16 0 v-20 M16 0 v-20" stroke="#E7D7B7" stroke-width="2"/><path d="M-19 -20 q19 -12 38 0" fill="none" stroke="#F4E9D2" stroke-width="5"/>${[-14, -6, 2, 10].map((x, i) => `<circle cx="${x + 2}" cy="${-24 - (i % 2) * 2}" r="2.4" fill="${['#E7A1A8', '#F6D98A'][i % 2]}"/>`).join('')}
+      <path d="M-9 0 l1 -11 q3 -3 6 0 l1 11z" fill="#fff"/><circle cx="-5" cy="-14" r="2.6" fill="#7a5a40"/><path d="M3 0 l1 -11 q3 -3 6 0 l1 11z" fill="#E3A93B"/><circle cx="7" cy="-14" r="2.6" fill="#5a3a20"/></g></g>`; }
+    palms.forEach(p => { const x = p - off; if (x > -50 && x < 370) w += palmSvg(x); });
+    $('#world').innerHTML = w;
+    $('#me').setAttribute('transform', `translate(90 ${(176 + (hold && !done ? Math.sin(now / 90) * 1.2 : 0)).toFixed(1)})`);
+    $('#merc').setAttribute('y', (60 - heat * 56).toFixed(1)); $('#merc').setAttribute('height', (33 + heat * 56).toFixed(1));
+    $('#gf').style.width = Math.min(100, pos / L * 100) + '%';
+    if (!done && heat >= 1 && !tired) { tired = true; ctx.buzz(50); ctx.tone(200); }
+    if (tired) $('#gs').textContent = 'Zu heiß! Du musst kurz stehen bleiben und verschnaufen.';
+    else if (!done && hold && !shade && heat > .7) $('#gs').textContent = 'Puh. Der nächste Schatten kommt gleich.';
+    else if (!done && shade && !hold) $('#gs').textContent = 'Im Schatten. Durchatmen.';
+    if (!done && pos >= L) { done = true; $('#gs').textContent = 'Ein Strand ohne Touristen, der Sand weiß wie Porzellan.'; ctx.win(); }
+    raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+  return () => cancelAnimationFrame(raf);
 };
 
 /* IV · In der Schublade suchen */
@@ -127,22 +134,23 @@ G.schublade = (root, ctx) => {
   return () => {};
 };
 
-/* V · Gebetsfahnen in der richtigen Reihenfolge */
+/* V · Masala-Tee am Ofen in Deurali */
 G.fahnen = (root, ctx) => {
-  const F = [['#3B6FB6', 'Blau', 'Himmel'], ['#F4F1E8', 'Weiß', 'Luft und Wind'], ['#C2453A', 'Rot', 'Feuer'], ['#3E8B5A', 'Grün', 'Wasser'], ['#E3B23B', 'Gelb', 'Erde']];
-  const order = [3, 0, 4, 2, 1];
-  root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 170"><rect width="320" height="170" fill="#BFDCEC"/>
-      <path d="M0 120 L60 70 L95 96 L130 60 L160 26 L190 60 L225 96 L260 70 L320 120z" fill="#8C9AB4"/><path d="M130 60 L160 26 L190 60 L176 54 L164 62 L150 52z" fill="#FBF6EC"/>
-      <path d="M0 140 q160 -20 320 0 V170 H0z" fill="#5E7A5A"/><path d="M14 34 Q160 74 306 34" stroke="#8a7a68" stroke-width="1" fill="none"/><g id="hung"></g></svg>
-    <div class="flagpick">${order.map(i => `<button class="fpick" data-c="${i}" style="--fc:${F[i][0]}" aria-label="${F[i][1]}"><span></span>${F[i][1]}</button>`).join('')}</div>
-    <p class="gstat" id="gs">Häng die fünf Farben auf, von links nach rechts. Du kennst die Reihenfolge vom Trek.</p>`;
-  let k = 0;
+  const Z = [['Schwarztee', '#5B3A26'], ['Milch', '#F4F1E8'], ['Ingwer', '#E3B23B'], ['Kardamom', '#7FA86A'], ['Zucker', '#FFFFFF']];
+  root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 190"><rect width="320" height="190" fill="#4A3A30"/><rect y="0" width="320" height="120" fill="#6B4A30"/><rect x="200" y="24" width="90" height="56" fill="#8FB0C8"/><path d="M245 24 v56 M200 52 h90" stroke="#6B4A30" stroke-width="4"/>
+      <g transform="translate(110 150)"><rect x="-56" y="-10" width="112" height="44" fill="#2A2420"/><rect x="-40" y="2" width="30" height="20" fill="#E3782A" class="a-fire"/><path d="M-46 -10 h92" stroke="#1A1614" stroke-width="5"/>
+      <path d="M-30 -10 v-30 q0 -6 6 -6 h48 q6 0 6 6 v30z" fill="#9AA0A6"/><path d="M-30 -36 h60" stroke="#7A8086" stroke-width="3"/><ellipse id="brew" cx="0" cy="-36" rx="27" ry="5" fill="#B9C6CC"/>
+      <g id="steam" opacity="0">${[-12, 0, 12].map((x, i) => `<circle cx="${x}" cy="-54" r="${4 + i}" fill="#fff" opacity=".5" class="a-steam" style="animation-delay:-${i * .9}s"/>`).join('')}</g></g>
+      <g transform="translate(250 150)"><path d="M-20 0 l4 -18 h10 l4 18z M4 0 l4 -18 h10 l4 18z" fill="#B9443A"/><path d="M-22 4 h48" stroke="#2A2420" stroke-width="3"/></g></svg>
+    <div class="flagpick">${Z.map((z, i) => `<button class="fpick" data-c="${i}" style="--fc:${z[1]}"><span style="border-radius:50%;width:34px;height:34px"></span>${z[0]}</button>`).join('')}</div>
+    <p class="gstat" id="gs">Nasse Füße am Ofen. Tipp alles an, was in den Masala-Tee gehört.</p>`;
+  const got = new Set(), $ = s => root.querySelector(s); let done = false;
   root.querySelector('.flagpick').addEventListener('click', e => { const b = e.target.closest('.fpick'); if (!b || b.disabled) return; const c = +b.dataset.c;
-    if (c === k) { b.disabled = true; const pts = [40, 100, 160, 220, 280]; const x = pts[k], y = 34 + 40 * (1 - Math.pow((x - 160) / 146, 2)) * .5 + 6;
-      root.querySelector('#hung').insertAdjacentHTML('beforeend', `<g class="a-flag" style="transform-origin:${x}px ${y.toFixed(0)}px;transform-box:view-box"><rect x="${x - 14}" y="${y.toFixed(0)}" width="28" height="34" fill="${F[c][0]}" stroke="#8a7a68" stroke-width=".6"/></g>`);
-      ctx.tone(392 + k * 66); ctx.buzz(10); k++; root.querySelector('#gs').textContent = `${F[c][1]} steht für ${F[c][2]}.` + (k === 5 ? ' Jetzt flattern sie.' : '');
-      if (k === 5) ctx.win(); }
-    else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); ctx.buzz(40); ctx.tone(170); root.querySelector('#gs').textContent = k === 0 ? 'Fang mit dem Himmel an.' : `Nach ${F[k - 1][1]} kommt etwas anderes.`; } });
+    b.disabled = true; got.add(c); ctx.tone(392 + got.size * 66); ctx.buzz(10);
+    const col = ['#B9C6CC', '#8A5A3A', '#C9A27A', '#C79A6A', '#C28E5E', '#B8865A'][got.size]; $('#brew').setAttribute('fill', col);
+    if (got.size >= 2) $('#steam').setAttribute('opacity', 1);
+    $('#gs').textContent = got.size < 5 ? `${Z[c][0]} ist drin. Noch ${5 - got.size}.` : 'Masala-Tee mit Zucker. Gleich geht es ins Bett.';
+    if (got.size === 5 && !done) { done = true; ctx.win(); } });
   return () => {};
 };
 
@@ -176,7 +184,7 @@ G.laternen = (root, ctx) => {
   const flash = (i, ms = 420) => { L[i].classList.add('on'); ctx.tone(T[i]); setTimeout(() => L[i].classList.remove('on'), ms); };
   const play = () => { lock = true; root.querySelector('#gs').textContent = `Runde ${round + 1} von 3: schau zu.`; seq.forEach((i, k) => setTimeout(() => alive && flash(i), 600 + k * 620));
     setTimeout(() => { if (!alive) return; lock = false; inp = 0; root.querySelector('#gs').textContent = 'Jetzt du.'; }, 600 + seq.length * 620); };
-  const next = () => { seq = []; for (let k = 0; k < ROUNDS[round]; k++) seq.push(Math.floor(Math.random() * 6)); play(); };
+  const next = () => { seq = []; for (let k = 0; k < ROUNDS[round]; k++) { let n; do n = Math.floor(Math.random() * 6); while (n === seq[k - 1]); seq.push(n); } play(); };
   root.querySelector('#lgo').addEventListener('click', e => { e.target.remove(); next(); });
   root.querySelector('.lgrid').addEventListener('click', e => { const b = e.target.closest('.lat'); if (!b || lock) return; const i = +b.dataset.i; flash(i, 250);
     if (i !== seq[inp]) { lock = true; ctx.buzz(60); root.querySelector('#gs').textContent = 'Fast. Noch einmal.'; setTimeout(play, 900); return; }
@@ -192,22 +200,22 @@ G.rennen = (root, ctx) => {
       ${range(32).map(i => `<circle cx="${5 + i * 10}" cy="${66 + (i % 2) * 3}" r="3" fill="${['#E7A1A8', '#7FB5AC', '#E3A93B', '#C9443A', '#4E7FB8'][i % 5]}"/>`).join('')}
       <rect y="72" width="320" height="98" fill="#C9A27A"/>${range(4).map(i => `<path d="M0 ${92 + i * 24} H320" stroke="#E8D4B4" stroke-width="1" stroke-dasharray="4 6"/>`).join('')}
       <path d="M296 76 V170" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>
-      ${range(4).map(i => `<g id="p${i}"><g class="flipper"><g class="a-gallop"><path d="M-12 -12 q2 -6 10 -6 h8 l5 -6 l4 1 l1 6 l-4 1 l-3 4 v6 l3 8 h-2 l-4 -7 h-10 l-4 7 h-2 l2 -8 q-4 -2 -4 -6z" fill="${['#8B5A3C', '#C9A27A', '#5B3A26', '#9A6B44'][i]}"/><path d="M-2 -18 l-1 -8 h6 l1 8z" fill="${['#4E7FB8', '#C9443A', '#E3A93B', '#7FB5AC'][i]}"/><circle cx="1" cy="-29" r="3" fill="#7a5a40"/></g></g>${i === 0 ? '<text y="-36" text-anchor="middle" font-size="8" fill="#1F4E5A" font-family="Playfair Display SC,serif">du</text>' : ''}</g>`).join('')}</svg>
+      ${range(4).map(i => `<g id="p${i}"><g class="flipper"><g class="a-gallop"><path d="M-12 -12 q2 -6 10 -6 h8 l5 -6 l4 1 l1 6 l-4 1 l-3 4 v6 l3 8 h-2 l-4 -7 h-10 l-4 7 h-2 l2 -8 q-4 -2 -4 -6z" fill="${['#8B5A3C', '#5B3A26', '#3E2A1E', '#A0522D'][i]}"/><path d="M-2 -18 l-1 -8 h6 l1 8z" fill="${['#4E7FB8', '#C9443A', '#E3A93B', '#7FB5AC'][i]}"/><circle cx="1" cy="-29" r="3" fill="#7a5a40"/></g></g>${i === 0 ? '<text y="-36" text-anchor="middle" font-size="8" fill="#1F4E5A" font-family="Playfair Display SC,serif">du</text>' : ''}</g>`).join('')}</svg>
     <div class="center"><button class="btn" id="hop">Hü!</button></div><p class="gstat" id="gs">Tippe schnell auf „Hü!“. Dein Pony ist das mit dem blauen Reiter.</p>`;
-  const P = range(4).map(i => ({ x: 20, y: 96 + i * 22, dir: 1, v: 0, turn: 0, done: false }));
+  const P = range(4).map(i => ({ x: 20, y: 106 + i * 20, dir: 1, v: 0, turn: 0, done: false }));
   let raf, last = performance.now(), fin = [], started = false, over = false;
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
     P.forEach((p, i) => { if (p.done) return;
-      if (started && Math.random() < (i ? .006 : .004) && !p.turn) { p.turn = 1.1 + Math.random(); if (!i) { root.querySelector('#gs').textContent = 'Falsche Richtung!'; ctx.tone(220); } }
-      if (p.turn) { p.turn -= dt; p.dir = -1; if (p.turn <= 0) { p.turn = 0; p.dir = 1; } }
-      if (i && started) p.v = 30 + 12 * Math.sin(now / 700 + i);
-      p.x = clamp(p.x + p.v * p.dir * dt, 10, 300); if (!i) p.v *= .94;
+      if (started && Math.random() < (i ? .3 : .12) * dt && !p.turn) { p.turn = .6 + Math.random() * .3; if (!i) { root.querySelector('#gs').textContent = 'Dein Pony dreht um! Kurz warten …'; ctx.tone(220); } }
+      if (p.turn) { p.turn -= dt; p.dir = -1; if (p.turn <= 0) { p.turn = 0; p.dir = 1; if (!i && !over) root.querySelector('#gs').textContent = 'Weiter, tippen!'; } }
+      if (i && started) p.v = 21 + 6 * Math.sin(now / 700 + i) - i * 1.5;
+      p.x = clamp(p.x + p.v * p.dir * dt, 10, 300); if (!i) p.v *= Math.pow(.95, dt * 60);
       if (p.x >= 296) { p.done = true; fin.push(i); if (!i) end(); }
       const g = root.querySelector('#p' + i); g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y})`); g.querySelector('.flipper').setAttribute('transform', p.dir < 0 ? 'scale(-1 1)' : ''); });
     raf = requestAnimationFrame(loop); };
   const end = () => { if (over) return; over = true; const place = fin.indexOf(0) + 1;
     root.querySelector('#gs').textContent = (place === 1 ? 'Erster Platz! ' : `Platz ${place}. `) + 'Eine einzige Lachnummer, und alle amüsieren sich prächtig.'; ctx.win(); root.querySelector('#hop').disabled = true; };
-  root.querySelector('#hop').addEventListener('pointerdown', e => { e.preventDefault(); started = true; P[0].v = Math.min(90, P[0].v + 22); ctx.buzz(6); if (P[0].dir > 0 && root.querySelector('#gs').textContent === 'Falsche Richtung!') root.querySelector('#gs').textContent = 'Weiter!'; });
+  root.querySelector('#hop').addEventListener('pointerdown', e => { e.preventDefault(); started = true; if (P[0].turn) return; P[0].v = Math.min(95, P[0].v + 24); ctx.buzz(6);  });
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 };
@@ -229,7 +237,7 @@ G.plankton = (root, ctx) => {
     if (!done && dist > 2600) { done = true; root.querySelector('#pc2').textContent = 'Wie aufgeregte kleine Funken.'; ctx.win(); } });
   const loop = t => { if (W) { c.fillStyle = 'rgba(10,22,38,.35)'; c.fillRect(0, 0, W, H);
       const g = c.createLinearGradient(0, 0, 0, H * .42); g.addColorStop(0, '#0E1528'); g.addColorStop(1, '#1C2A48'); c.fillStyle = g; c.fillRect(0, 0, W, H * .42);
-      c.fillStyle = '#F6EBC8'; c.beginPath(); c.arc(W * .8, H * .14, 10 * dpr, 0, 7); c.fill();
+      c.fillStyle = '#F6EBC8'; c.beginPath(); c.arc(W * .86, H * .3, 9 * dpr, 0, 7); c.fill();
       amb.forEach(a => { const o = .3 + .3 * Math.sin(t / 600 + a.p); c.fillStyle = `rgba(127,246,232,${o})`; c.beginPath(); c.arc(a.x * W, a.y * H, 1.2 * dpr, 0, 7); c.fill(); });
       for (let i = sp.length - 1; i >= 0; i--) { const s = sp[i]; s.x += s.vx; s.y += s.vy; s.vy += .03 * dpr; s.l -= .018; if (s.l <= 0) { sp.splice(i, 1); continue; }
         c.fillStyle = `rgba(160,255,245,${s.l})`; c.shadowColor = '#7FF6E8'; c.shadowBlur = 8 * dpr; c.beginPath(); c.arc(s.x, s.y, 1.8 * dpr * s.l + .5, 0, 7); c.fill(); c.shadowBlur = 0; } }
@@ -241,7 +249,7 @@ G.plankton = (root, ctx) => {
 export function game(k, root, ctx) { return (G[k] || G.schublade)(root, ctx); }
 export const GAME_CSS = `
 .gsvg{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 10px 24px -14px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
-.gbar{height:8px;border-radius:8px;background:rgba(0,0,0,.08);margin:12px 6px 0;overflow:hidden}
+.gbar{height:8px;border-radius:8px;background:var(--line);margin:12px 6px 0;overflow:hidden}
 .gfill{height:100%;width:0;background:var(--c);border-radius:8px;transition:width .2s}
 .gstat{text-align:center;font-style:italic;margin:10px 0 0;min-height:2.6em;color:var(--ink2)}
 .los{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#F6E9C9;border:18px solid #C8342C;box-shadow:0 12px 24px -14px rgba(0,0,0,.5)}
@@ -254,8 +262,8 @@ export const GAME_CSS = `
 .knauf{width:16px;height:16px;border-radius:50%;background:#E3B23B;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .lade.auf{background:#F4E9D2;transform:translateY(4px);padding:8px}
 .fund{font-style:italic;font-size:.92rem;line-height:1.25;color:var(--ink)}
-.flagpick{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
-.fpick{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--disp);font-size:.62rem;letter-spacing:.1em;padding:6px 4px;min-width:54px}
+.flagpick{display:flex;justify-content:center;gap:2px;flex-wrap:nowrap;margin-top:12px}
+.fpick{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--disp);font-size:.56rem;letter-spacing:.04em;padding:6px 0;min-width:0;min-height:64px}
 .fpick span{width:36px;height:42px;background:var(--fc);border:1px solid rgba(0,0,0,.2);box-shadow:0 4px 8px -4px rgba(0,0,0,.4)}
 .fpick:disabled{opacity:.2}.fpick.nope{animation:shake .4s}
 .tajbox{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)}
