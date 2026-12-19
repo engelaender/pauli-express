@@ -172,7 +172,7 @@ function fahrkarte() {
     <p class="foot">${n === 9 ? 'Alle Felder gelocht. Gute Reise!' : 'Jeder Waggon hat ein kleines Spiel. Wer es schafft, locht ein Feld.'}</p></div>`;
 }
 function vZug() {
-  let h = `<div class="view"><div class="hero">${film('film/prolog.mp4', 'abfahrt', 'Pauli-Express', 'Berlin · Pai')}
+  let h = `<div class="view"><div class="hero">${film('film/prolog.mp4', 'abfahrt', 'Pauli-Express', 'Berlin · Asien · Berlin')}
     <h2>Der Pauli-Express</h2><p>Deine Briefe an mich · Oktober 2016 bis August 2017</p></div>
     ${fahrkarte()}
     <div class="paperbox air prolog"><h3>${esc(D.prolog.titel)}</h3><p>${esc(D.prolog.text)}</p></div>`;
