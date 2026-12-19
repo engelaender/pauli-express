@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#2F5D62"/><g opacity=".08"><rect x="0" y="0" width="16" height="512" fill="#fff"/><rect x="32" y="0" width="16" height="512" fill="#fff"/><rect x="64" y="0" width="16" height="512" fill="#fff"/><rect x="96" y="0" width="16" height="512" fill="#fff"/><rect x="128" y="0" width="16" height="512" fill="#fff"/><rect x="160" y="0" width="16" height="512" fill="#fff"/><rect x="192" y="0" width="16" height="512" fill="#fff"/><rect x="224" y="0" width="16" height="512" fill="#fff"/><rect x="256" y="0" width="16" height="512" fill="#fff"/><rect x="288" y="0" width="16" height="512" fill="#fff"/><rect x="320" y="0" width="16" height="512" fill="#fff"/><rect x="352" y="0" width="16" height="512" fill="#fff"/><rect x="384" y="0" width="16" height="512" fill="#fff"/><rect x="416" y="0" width="16" height="512" fill="#fff"/><rect x="448" y="0" width="16" height="512" fill="#fff"/><rect x="480" y="0" width="16" height="512" fill="#fff"/></g><g transform="translate(256 256) scale(1) translate(-256 -256)">
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#E3A93B" stroke-width="10"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#E3A93B" stroke-width="3" stroke-dasharray="4 10"/>
+  <rect x="146" y="190" width="220" height="150" rx="8" fill="#F7EEDB"/>
+  <path d="M146 340 L232 262 M366 340 L280 262" stroke="#E2D2AE" stroke-width="5"/>
+  <path d="M146 198 L256 282 L366 198" fill="#EADCBD" stroke="#D8C49A" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="256" cy="282" r="30" fill="#B9443A"/><circle cx="256" cy="282" r="21" fill="none" stroke="#8E2F27" stroke-width="3"/>
+  <text x="256" y="293" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="30" fill="#F7EEDB">P</text>
+  <path d="M176 130 h160" stroke="#F7EEDB" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+  <path d="M176 392 h160" stroke="#F7EEDB" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+</g></svg>

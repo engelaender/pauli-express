@@ -1,0 +1,16 @@
+{
+  "name": "Paulina-Express",
+  "short_name": "Paulina",
+  "description": "Paulis Reisebriefe 2016/17",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EFE3C8",
+  "theme_color": "#2F5D62",
+  "lang": "de",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
