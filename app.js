@@ -424,6 +424,7 @@ function settings() {
     <div class="setrow"><span>Briefe zeigen</span><span style="display:flex;gap:6px"><button class="chip" data-mode="lese" aria-pressed="${S.mode === 'lese'}">Lesefassung</button><button class="chip" data-mode="genau" aria-pressed="${S.mode === 'genau'}">Wie geschrieben</button></span></div>
     <div class="setrow"><span>Prolog noch einmal</span><button class="chip" data-act="replay">Abspielen</button></div>
     <div class="setrow"><span>Über die Abschriften</span><button class="chip" data-act="about">Lesen</button></div>
+    <div class="setrow"><span>Von vorn beginnen<br><span class="small">Löscht Fahrkarte, Briefmarken, Fundstücke und Lesestand</span></span><button class="chip" data-act="reset">Zurücksetzen</button></div>
     <p class="small center" style="margin-top:18px">Zum Home-Bildschirm: im Browser auf „Teilen“ und dann „Zum Home-Bildschirm“.</p>
     <div class="center" style="margin-top:10px"><button class="btn ghost" data-act="ovclose">Schließen</button></div>`);
 }
@@ -483,12 +484,22 @@ document.addEventListener('click', e => {
   else if (a === 'sound') { S.sound = !S.sound; save(); sndIcon(); if (t.classList.contains('chip')) { t.setAttribute('aria-pressed', S.sound); t.textContent = S.sound ? 'An' : 'Aus'; } if (S.sound) chime(); }
   else if (a === 'intro1') showIntro(1);
   else if (a === 'board') { S.intro = true; save(); whistle(); buzz(40); openApp(); }
+  else if (a === 'reset') { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Wirklich? Nochmal tippen'; t.style.background = 'var(--red)'; t.style.color = '#FBF4E4'; t.style.borderColor = 'var(--red)'; return; } resetAll(); }
   else if (a === 'replay') { $('#ov')?.remove(); $('#app').classList.add('hidden'); $('#tabs').classList.add('hidden'); showIntro(0); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if ($('#ov')) $('#ov').remove(); else if ($('#abteil.open')) closeLetter(); }
   if ($('#abteil.open') && !e.target.closest('input')) { if (e.key === 'ArrowRight') go(curStep + 1); if (e.key === 'ArrowLeft') go(curStep - 1); }
 });
+
+/* ---------- Zurücksetzen ---------- */
+function resetAll() {
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  caches?.keys?.().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+  location.replace(location.pathname);
+}
+addEventListener('hashchange', () => { if (location.hash === '#reset') resetAll(); });
+if (location.hash === '#reset') { try { localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, '', location.pathname); S = { a: null, read: {}, won: {}, pos: {}, sv: {}, intro: false, sound: true, theme: 'auto', tab: 'zug', mode: 'lese', last: null }; }
 
 /* ---------- Los ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
