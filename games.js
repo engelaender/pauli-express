@@ -26,7 +26,7 @@ G.schildkroete = (root, ctx) => {
     <g id="bub"></g></svg>
     <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Leg den Finger ins Wasser.</p>`;
   const svg = root.querySelector('svg'), tt = root.querySelector('#tt'), me = root.querySelector('#me'), near = root.querySelector('#near');
-  let mx = 60, my = 150, tx = 0, ty = 0, on = false, got = 0, done = false, raf, t0 = performance.now(), last = t0, lastMin = 0;
+  let doneAt = 0, mx = 60, my = 150, tx = 0, ty = 0, on = false, got = 0, done = false, raf, t0 = performance.now(), last = t0, lastMin = 0;
   const NEED = 7.5; // Sekunden für „fünf Minuten“
   const mv = e => { [mx, my] = svgPoint(svg, e); on = true; };
   svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); mv(e); });
@@ -44,8 +44,8 @@ G.schildkroete = (root, ctx) => {
     if (close && !done) { got += dt; const m = Math.floor(got / NEED * 5); if (m > lastMin) { lastMin = m; ctx.tone(520 + m * 80); ctx.buzz(8); } }
     root.querySelector('#gf').style.width = Math.min(100, got / NEED * 100) + '%';
     root.querySelector('#gs').textContent = done ? 'Fünf ganze Minuten.' : got ? `Seite an Seite: ${Math.min(5, Math.floor(got / NEED * 5))} von 5 Minuten` : 'Leg den Finger ins Wasser und schwimm mit.';
-    if (!done && got >= NEED) { done = true; ctx.win(); }
-    raf = requestAnimationFrame(loop);
+    if (!done && got >= NEED) { done = true; doneAt = now; ctx.win(); }
+    if (!done || now - doneAt < 1500) raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
@@ -59,27 +59,27 @@ G.bruecke = (root, ctx) => {
     <rect y="120" width="320" height="100" fill="#B8D58C"/>${range(6).map(i => `<path d="M-10 ${132 + i * 15} q170 -6 340 2" stroke="#8DB46A" stroke-width="1.4" fill="none"/>`).join('')}
     <g id="deck"></g><g id="me"><g id="hop">${pauli(0, 0, .7)}</g></g>
     <rect x="0" y="0" width="320" height="220" fill="transparent"/></svg>
-    <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Tippe, um über eine lose Planke zu springen.</p>`;
+    <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Tippe aufs Bild, um loszulaufen. Vor einer losen Planke tippst du noch einmal und springst.</p>`;
   const $ = s => root.querySelector(s), L = 1200, P = 16; // Weglänge, Plankenbreite
   const gaps = new Set([14, 22, 29, 37, 44, 50, 57, 63, 68]);
-  let pos = 0, vy = 0, y = 0, raf, last = performance.now(), done = false, fall = 0, jumps = 0;
+  let go = false, doneAt = 0, back = null, pos = 0, vy = 0, y = 0, raf, last = performance.now(), done = false, fall = 0, jumps = 0;
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (!done && !fall) pos += 52 * dt;
+    if (!go) {} else if (back) { back.t += dt / .45; const e = Math.min(1, back.t); pos = back.a + (back.b - back.a) * (1 - Math.pow(1 - e, 3)); if (e >= 1) back = null; } else if (!done && !fall) pos += 52 * dt;
     if (y < 0 || vy < 0) { vy += 420 * dt; y = Math.min(0, y + vy * dt); if (y === 0) vy = 0; }
     const off = pos - 80; let deck = '';
     for (let k = Math.floor(off / P); k < Math.floor(off / P) + 22; k++) { const x = k * P - off; if (k < 0 || k * P > L) continue;
-      if (gaps.has(k)) deck += `<rect x="${x.toFixed(1)}" y="158" width="${P}" height="4" fill="#7A9A5A" opacity=".5"/>`;
+      if (gaps.has(k)) deck += `<rect x="${x.toFixed(1)}" y="150" width="${P}" height="22" fill="#3F6B5A"/><path d="M${(x + 2).toFixed(1)} 156 h${P - 4} M${(x + 4).toFixed(1)} 162 h${P - 8}" stroke="#7FB0A0" stroke-width="1"/>`;
       else deck += `<rect x="${x.toFixed(1)}" y="150" width="${P - 1}" height="8" fill="${k % 2 ? '#D9B46A' : '#CFA85E'}"/><path d="M${(x + 2).toFixed(1)} 158 v14" stroke="#A9843F" stroke-width="2"/>`; }
     $('#deck').innerHTML = deck;
     const under = Math.floor(pos / P);
     if (!done && !fall && y === 0 && gaps.has(under)) { fall = 1; ctx.buzz(60); ctx.tone(180); $('#gs').textContent = 'Plumps, in den Reis! Nochmal ein Stück zurück.'; }
-    if (fall) { fall += dt; $('#me').setAttribute('transform', `translate(80 ${150 + fall * 60})`); if (fall > .8) { fall = 0; pos = Math.max(0, (under - 3) * P); } }
-    else $('#me').setAttribute('transform', `translate(80 ${(150 + y).toFixed(1)})`);
+    if (fall) { fall += dt; $('#me').setAttribute('transform', `translate(80 ${150 + fall * 60})`); if (fall > .8) { fall = 0; back = { a: pos, b: Math.max(0, (under - 3) * P), t: 0 }; } }
+    else { const hop = done ? -Math.abs(Math.sin(Math.min(1, (now - doneAt) / 600) * Math.PI * 2)) * 6 : 0; $('#me').setAttribute('transform', `translate(80 ${(150 + y + hop).toFixed(1)})`); }
     $('#gf').style.width = Math.min(100, pos / L * 100) + '%';
-    if (!done && pos >= L) { done = true; $('#gs').textContent = 'Einen ganzen Kilometer durch die Reisfelder.'; ctx.win(); }
-    raf = requestAnimationFrame(loop); };
+    if (!done && pos >= L) { done = true; doneAt = now; $('#gs').textContent = 'Einen ganzen Kilometer durch die Reisfelder.'; ctx.win(); }
+    if (!done || now - doneAt < 1200) raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
-  root.querySelector('svg').addEventListener('pointerdown', e => { e.preventDefault(); if (y === 0 && !fall && !done) { vy = -190; y = -0.1; jumps++; ctx.tone(520, .04); } });
+  root.querySelector('svg').addEventListener('pointerdown', e => { e.preventDefault(); if (!go) { go = true; $('#gs').textContent = 'Tippe vor jeder losen Planke, um zu springen.'; ctx.tone(440, .04); return; } if (y === 0 && !fall && !done) { vy = -190; y = -0.1; jumps++; ctx.tone(520, .04); } });
   return () => cancelAnimationFrame(raf);
 };
 
@@ -89,25 +89,25 @@ G.los = (root, ctx) => {
     <defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCE7B0"/><stop offset="1" stop-color="#F7D58C"/></linearGradient></defs>
     <rect width="320" height="200" fill="url(#hs)"/><circle cx="280" cy="34" r="20" fill="#FFF3C8"/><circle cx="280" cy="34" r="34" fill="#FFF3C8" opacity=".35"/>
     <g id="world"></g><g transform="translate(90 168)" id="me">${pauli(0, 0, .75)}</g>
-    <g transform="translate(18 18)"><rect x="0" y="0" width="12" height="96" rx="6" fill="#FFFFFF" stroke="#C9443A" stroke-width="1.5"/><rect id="merc" x="3" y="60" width="6" height="33" rx="3" fill="#C9443A"/><circle cx="6" cy="100" r="9" fill="#C9443A"/>
+    <g transform="translate(18 18)"><rect x="-6" y="-6" width="46" height="120" rx="8" fill="#FFF8E6" opacity=".85"/><rect x="0" y="0" width="12" height="96" rx="6" fill="#FFFFFF" stroke="#C9443A" stroke-width="1.5"/><rect id="merc" x="3" y="60" width="6" height="33" rx="3" fill="#C9443A"/><circle cx="6" cy="100" r="9" fill="#C9443A"/>
       <text x="20" y="10" font-size="7" font-family="Playfair Display SC,serif" fill="#8a3a2a">40°</text><text x="20" y="92" font-size="7" font-family="Playfair Display SC,serif" fill="#8a3a2a">37°</text></g></svg>
-    <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Halt den Finger gedrückt, um zu gehen. Im Schatten der Palmen kühlst du ab.</p>`;
-  const $ = s => root.querySelector(s), L = 1400; const palms = [180, 330, 470, 640, 790, 960, 1110, 1250];
-  let pos = 0, heat = .15, hold = false, tired = false, raf, last = performance.now(), done = false;
+    <div class="gbar"><div class="gfill" id="gf" style="background:var(--teal)"></div></div><p class="gstat" id="gs">Halt den Finger gedrückt, um zu gehen. Im Schatten der Palmen kühlst du ab.</p>`;
+  const $ = s => root.querySelector(s), L = 820; const palms = [170, 320, 470, 620, 760];
+  let doneAt = 0, pos = 0, heat = .15, hold = false, tired = false, raf, last = performance.now(), done = false;
   const sv = root.querySelector('svg');
   sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); hold = true; });
   sv.addEventListener('pointerup', () => hold = false); sv.addEventListener('pointercancel', () => hold = false);
-  const palmSvg = x => `<g transform="translate(${x.toFixed(1)} 0)"><ellipse cx="0" cy="176" rx="34" ry="7" fill="#7A6A40" opacity=".28"/><path d="M0 176 Q-4 130 4 92" stroke="#7A5A3A" stroke-width="4" fill="none"/>${[[-26, 6], [-18, -8], [-6, -14], [10, -12], [22, -4], [26, 8]].map(([a, b]) => `<path d="M4 92 q${a * .5} ${b - 8} ${a} ${b + 8}" stroke="#3E6B4A" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>`;
+  const palmSvg = (x, on) => `<g transform="translate(${x.toFixed(1)} 0)"><ellipse cx="0" cy="178" rx="36" ry="8" fill="${on ? '#2F5A4A' : '#5A4A28'}" opacity="${on ? .55 : .42}"/><path d="M0 176 Q-4 130 4 92" stroke="#7A5A3A" stroke-width="4" fill="none"/>${[[-26, 6], [-18, -8], [-6, -14], [10, -12], [22, -4], [26, 8]].map(([a, b]) => `<path d="M4 92 q${a * .5} ${b - 8} ${a} ${b + 8}" stroke="#3E6B4A" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>`;
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; const off = pos - 90;
     const shade = palms.some(p => Math.abs(p - pos) < 30);
-    if (!done) { if (tired && heat < .6) tired = false; if (hold && !tired) pos += 60 * dt; heat += (hold && !tired ? (shade ? -.05 : .12) : (shade ? -.4 : -.05)) * dt; heat = clamp(heat, 0, 1); }
+    if (!done) { if (tired && heat < .6) tired = false; if (hold && !tired) pos += 70 * dt; heat += (hold && !tired ? (shade ? -.05 : .12) : (shade ? -.4 : -.05)) * dt; heat = clamp(heat, 0, 1); }
     let w = `<rect y="176" width="320" height="24" fill="#E8D2A0"/>`;
     const beach = L + 40 - off; if (beach < 340) { const bx = beach.toFixed(1);
       w += `<rect x="0" y="112" width="320" height="64" fill="#6CC4C8"/><rect x="0" y="112" width="320" height="14" fill="#A6E0DE"/><g transform="translate(${bx} 0)">${[0, 1, 2].map(i => `<path d="M${20 + i * 60} ${126 + i * 9} h28" stroke="#fff" stroke-width="1.4" opacity=".7"/>`).join('')}
       <path d="M-40 200 Q-10 160 30 156 Q200 150 420 154 V200z" fill="#FBFAF4"/><path d="M30 156 Q200 150 420 154" stroke="#E6E2D6" stroke-width="2" fill="none"/>
       <g transform="translate(150 158)"><path d="M-16 0 v-20 M16 0 v-20" stroke="#E7D7B7" stroke-width="2"/><path d="M-19 -20 q19 -12 38 0" fill="none" stroke="#F4E9D2" stroke-width="5"/>${[-14, -6, 2, 10].map((x, i) => `<circle cx="${x + 2}" cy="${-24 - (i % 2) * 2}" r="2.4" fill="${['#E7A1A8', '#F6D98A'][i % 2]}"/>`).join('')}
       <path d="M-9 0 l1 -11 q3 -3 6 0 l1 11z" fill="#fff"/><circle cx="-5" cy="-14" r="2.6" fill="#7a5a40"/><path d="M3 0 l1 -11 q3 -3 6 0 l1 11z" fill="#E3A93B"/><circle cx="7" cy="-14" r="2.6" fill="#5a3a20"/></g></g>`; }
-    palms.forEach(p => { const x = p - off; if (x > -50 && x < 370) w += palmSvg(x); });
+    palms.forEach(p => { const x = p - off; if (x > -50 && x < 370) w += palmSvg(x, Math.abs(p - pos) < 30); });
     $('#world').innerHTML = w;
     $('#me').setAttribute('transform', `translate(90 ${(176 + (hold && !done ? Math.sin(now / 90) * 1.2 : 0)).toFixed(1)})`);
     $('#merc').setAttribute('y', (60 - heat * 56).toFixed(1)); $('#merc').setAttribute('height', (33 + heat * 56).toFixed(1));
@@ -116,8 +116,8 @@ G.los = (root, ctx) => {
     if (tired) $('#gs').textContent = 'Zu heiß! Du musst kurz stehen bleiben und verschnaufen.';
     else if (!done && hold && !shade && heat > .7) $('#gs').textContent = 'Puh. Der nächste Schatten kommt gleich.';
     else if (!done && shade && !hold) $('#gs').textContent = 'Im Schatten. Durchatmen.';
-    if (!done && pos >= L) { done = true; $('#gs').textContent = 'Ein Strand ohne Touristen, der Sand weiß wie Porzellan.'; ctx.win(); }
-    raf = requestAnimationFrame(loop); };
+    if (!done && pos >= L) { done = true; doneAt = now; $('#gs').textContent = 'Ein Strand ohne Touristen, der Sand weiß wie Porzellan.'; ctx.win(); }
+    if (!done || now - doneAt < 1500) raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 };
@@ -157,16 +157,18 @@ G.schublade = (root, ctx) => {
 
 /* V · Masala-Tee am Ofen in Deurali */
 G.fahnen = (root, ctx) => {
-  const Z = [['Schwarztee', '#5B3A26'], ['Milch', '#F4F1E8'], ['Ingwer', '#E3B23B'], ['Kardamom', '#7FA86A'], ['Zucker', '#FFFFFF']];
+  const Z = [['Schwarztee', '#5B3A26'], ['Milch', '#F4F1E8'], ['Ingwer', '#E3B23B'], ['Kardamom', '#7FA86A'], ['Zucker', '#FFFFFF'], ['Kaffee', '#3A2418', 1], ['Salz', '#DDE3E8', 1], ['Zitrone', '#F2D64B', 1]];
+  const ORD = [0, 5, 1, 6, 2, 3, 7, 4];
   root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 190"><rect width="320" height="190" fill="#4A3A30"/><rect y="0" width="320" height="120" fill="#6B4A30"/><rect x="200" y="24" width="90" height="56" fill="#8FB0C8"/><path d="M245 24 v56 M200 52 h90" stroke="#6B4A30" stroke-width="4"/>
       <g transform="translate(110 150)"><rect x="-56" y="-10" width="112" height="44" fill="#2A2420"/><rect x="-40" y="2" width="30" height="20" fill="#E3782A" class="a-fire"/><path d="M-46 -10 h92" stroke="#1A1614" stroke-width="5"/>
       <path d="M-30 -10 v-30 q0 -6 6 -6 h48 q6 0 6 6 v30z" fill="#9AA0A6"/><path d="M-30 -36 h60" stroke="#7A8086" stroke-width="3"/><ellipse id="brew" cx="0" cy="-36" rx="27" ry="5" fill="#B9C6CC"/>
       <g id="steam" opacity="0">${[-12, 0, 12].map((x, i) => `<circle cx="${x}" cy="-54" r="${4 + i}" fill="#fff" opacity=".5" class="a-steam" style="animation-delay:-${i * .9}s"/>`).join('')}</g></g>
       <g transform="translate(250 150)"><path d="M-20 0 l4 -18 h10 l4 18z M4 0 l4 -18 h10 l4 18z" fill="#B9443A"/><path d="M-22 4 h48" stroke="#2A2420" stroke-width="3"/></g></svg>
-    <div class="flagpick">${Z.map((z, i) => `<button class="fpick" data-c="${i}" style="--fc:${z[1]}"><span style="border-radius:50%;width:34px;height:34px"></span>${z[0]}</button>`).join('')}</div>
-    <p class="gstat" id="gs">Nasse Füße am Ofen. Tipp alles an, was in den Masala-Tee gehört.</p>`;
+    <div class="flagpick" style="flex-wrap:wrap;gap:6px 2px">${ORD.map(i => { const z = Z[i]; return `<button class="fpick" data-c="${i}" style="--fc:${z[1]};flex:0 0 24%"><span style="border-radius:50%;width:34px;height:34px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.28),0 4px 8px -4px rgba(0,0,0,.4)"></span>${z[0]}</button>`; }).join('')}</div>
+    <p class="gstat" id="gs">Nasse Füße am Ofen. Tipp die fünf Zutaten an, die in den Masala-Tee gehören.</p>`;
   const got = new Set(), $ = s => root.querySelector(s); let done = false;
   root.querySelector('.flagpick').addEventListener('click', e => { const b = e.target.closest('.fpick'); if (!b || b.disabled) return; const c = +b.dataset.c;
+    if (Z[c][2]) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); ctx.tone(196, .08); ctx.buzz(30); $('#gs').textContent = { Kaffee: 'Kaffee? Nicht im Chai.', Salz: 'Salz? Lieber nicht.', Zitrone: 'Zitrone? Dann gerinnt die Milch.' }[Z[c][0]]; return; }
     b.disabled = true; got.add(c); ctx.tone(392 + got.size * 66); ctx.buzz(10);
     const col = ['#B9C6CC', '#8A5A3A', '#C9A27A', '#C79A6A', '#C28E5E', '#B8865A'][got.size]; $('#brew').setAttribute('fill', col);
     if (got.size >= 2) $('#steam').setAttribute('opacity', 1);
@@ -180,7 +182,7 @@ G.taj = (root, ctx) => {
   root.innerHTML = `<div class="tajbox">${scene('taj', 'gtaj')}<div class="tajsun"></div></div>
     <input type="range" min="0" max="100" value="5" class="sunslide" aria-label="Tageszeit">
     <div class="tajlab"><span id="tl">Morgens</span><span id="tt" class="small"></span></div>
-    <p class="gstat" id="gs">Schieb die Sonne über den Himmel. Du hast ihn morgens und abends gesehen.</p>`;
+    <p class="gstat" id="gs">Zieh die Sonne am Regler über den Himmel. Du hast ihn morgens und abends gesehen.</p>`;
   const s = root.querySelector('.sunslide'), box = root.querySelector('.tajbox'), sun = root.querySelector('.tajsun'); const seen = new Set(); let done = false;
   const set = () => { const v = s.value / 100;
     const sky = v < .5 ? mix('#A9BCE0', '#BFE0F2', v * 2) : mix('#BFE0F2', '#F09A6A', (v - .5) * 2);
@@ -210,7 +212,7 @@ G.laternen = (root, ctx) => {
   root.querySelector('.lgrid').addEventListener('click', e => { const b = e.target.closest('.lat'); if (!b || lock) return; const i = +b.dataset.i; flash(i, 250);
     if (i !== seq[inp]) { lock = true; ctx.buzz(60); root.querySelector('#gs').textContent = 'Fast. Noch einmal.'; setTimeout(play, 900); return; }
     if (++inp === seq.length) { lock = true; round++; ctx.buzz(15);
-      if (round === 3) { L.forEach((l, k) => setTimeout(() => l.classList.add('on'), k * 90)); root.querySelector('#gs').textContent = 'Die ganze Stadt leuchtet.'; ctx.win(); }
+      if (round === 3) { L.forEach((l, k) => setTimeout(() => l.classList.add('on'), 300 + k * 90)); root.querySelector('#gs').textContent = 'Die ganze Stadt leuchtet.'; ctx.win(); }
       else setTimeout(next, 900); } });
   return () => { alive = false; };
 };
@@ -219,11 +221,11 @@ G.laternen = (root, ctx) => {
 G.rennen = (root, ctx) => {
   root.innerHTML = `<svg class="gsvg" viewBox="0 0 320 170"><rect width="320" height="170" fill="#BFE0EA"/><path d="M0 60 L60 30 L120 50 L170 20 L240 50 L320 34 V70 H0z" fill="#8FB08A"/>
       ${range(32).map(i => `<circle cx="${5 + i * 10}" cy="${66 + (i % 2) * 3}" r="3" fill="${['#E7A1A8', '#7FB5AC', '#E3A93B', '#C9443A', '#4E7FB8'][i % 5]}"/>`).join('')}
-      <rect y="72" width="320" height="98" fill="#C9A27A"/>${range(4).map(i => `<path d="M0 ${92 + i * 24} H320" stroke="#E8D4B4" stroke-width="1" stroke-dasharray="4 6"/>`).join('')}
+      <rect y="72" width="320" height="98" fill="#C9A27A"/>${range(3).map(i => `<path d="M0 ${107 + i * 21} H320" stroke="#E8D4B4" stroke-width="1" stroke-dasharray="4 6"/>`).join('')}
       <path d="M296 76 V170" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>
-      ${range(4).map(i => `<g id="p${i}"><g class="flipper"><g class="a-gallop"><path d="M-12 -12 q2 -6 10 -6 h8 l5 -6 l4 1 l1 6 l-4 1 l-3 4 v6 l3 8 h-2 l-4 -7 h-10 l-4 7 h-2 l2 -8 q-4 -2 -4 -6z" fill="${['#8B5A3C', '#5B3A26', '#3E2A1E', '#A0522D'][i]}"/><path d="M-2 -18 l-1 -8 h6 l1 8z" fill="${['#4E7FB8', '#C9443A', '#E3A93B', '#7FB5AC'][i]}"/><circle cx="1" cy="-29" r="3" fill="#7a5a40"/></g></g>${i === 0 ? '<text y="-36" text-anchor="middle" font-size="8" fill="#1F4E5A" font-family="Playfair Display SC,serif">du</text>' : ''}</g>`).join('')}</svg>
-    <div class="center"><button class="btn" id="hop">Hü!</button></div><p class="gstat" id="gs">Tippe schnell auf „Hü!“. Dein Pony ist das mit dem blauen Reiter.</p>`;
-  const P = range(4).map(i => ({ x: 20, y: 106 + i * 20, dir: 1, v: 0, turn: 0, done: false }));
+      ${range(4).map(i => `<g id="p${i}"><g class="flipper"><g class="a-gallop"><path d="M-12 -12 q2 -6 10 -6 h8 l5 -6 l4 1 l1 6 l-4 1 l-3 4 v6 l3 8 h-2 l-4 -7 h-10 l-4 7 h-2 l2 -8 q-4 -2 -4 -6z" fill="${['#8B5A3C', '#5B3A26', '#3E2A1E', '#A0522D'][i]}"/><path d="M-2 -18 l-1 -8 h6 l1 8z" fill="${['#4E7FB8', '#C9443A', '#E3A93B', '#7FB5AC'][i]}"/><circle cx="1" cy="-29" r="3" fill="#7a5a40"/></g></g>${i === 0 ? '<g transform="translate(-14 -30)"><path d="M0 0 v-14" stroke="#2A2630" stroke-width="1"/><path d="M0 -14 h12 l-3 4 l3 4 h-12z" fill="#E3A93B"/><text x="1.5" y="-8.6" font-size="5.4" fill="#2A2630" font-family="Playfair Display SC,serif">du</text></g>' : ''}</g>`).join('')}</svg>
+    <div class="center" style="margin-top:14px"><button class="btn" id="hop">Hü!</button></div><p class="gstat" id="gs">Tippe schnell auf „Hü!“. Dein Pony trägt das gelbe Fähnchen. Egal welcher Platz: Hauptsache, du kommst an.</p>`;
+  const P = range(4).map(i => ({ x: 30, y: 98 + i * 21, dir: 1, v: 0, turn: 0, done: false }));
   let raf, last = performance.now(), fin = [], started = false, over = false;
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
     P.forEach((p, i) => { if (p.done) return;
@@ -232,8 +234,8 @@ G.rennen = (root, ctx) => {
       if (i && started) p.v = 21 + 6 * Math.sin(now / 700 + i) - i * 1.5;
       p.x = clamp(p.x + p.v * p.dir * dt, 10, 300); if (!i) p.v *= Math.pow(.95, dt * 60);
       if (p.x >= 296) { p.done = true; fin.push(i); if (!i) end(); }
-      const g = root.querySelector('#p' + i); g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y})`); g.querySelector('.flipper').setAttribute('transform', p.dir < 0 ? 'scale(-1 1)' : ''); });
-    raf = requestAnimationFrame(loop); };
+      const g = root.querySelector('#p' + i); g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y})`); g.querySelector('.a-gallop').style.animationPlayState = (p.v * (p.turn ? 0 : 1) > 5) ? 'running' : 'paused'; g.querySelector('.flipper').setAttribute('transform', p.dir < 0 ? 'scale(-1 1)' : ''); });
+    if (P.some(p => !p.done)) raf = requestAnimationFrame(loop); };
   const end = () => { if (over) return; over = true; const place = fin.indexOf(0) + 1;
     root.querySelector('#gs').textContent = (place === 1 ? 'Erster Platz! ' : `Platz ${place}. `) + 'Eine einzige Lachnummer, und alle amüsieren sich prächtig.'; ctx.win(); root.querySelector('#hop').disabled = true; };
   root.querySelector('#hop').addEventListener('pointerdown', e => { e.preventDefault(); started = true; if (P[0].turn) return; P[0].v = Math.min(95, P[0].v + 24); ctx.buzz(6);  });
@@ -256,11 +258,12 @@ G.plankton = (root, ctx) => {
     lx = x; ly = y; if (Math.random() < .1) ctx.tone(900 + Math.random() * 700, .02);
     root.querySelector('#gf').style.width = Math.min(100, dist / 2600 * 100) + '%';
     if (!done && dist > 2600) { done = true; root.querySelector('#pc2').textContent = 'Wie aufgeregte kleine Funken.'; ctx.win(); } });
-  const loop = t => { if (W) { c.fillStyle = 'rgba(10,22,38,.35)'; c.fillRect(0, 0, W, H);
+  let pl = performance.now();
+  const loop = t => { const k = Math.min(3, (t - pl) / 16.67); pl = t; if (W) { c.fillStyle = 'rgba(10,22,38,.35)'; c.fillRect(0, 0, W, H);
       const g = c.createLinearGradient(0, 0, 0, H * .42); g.addColorStop(0, '#0E1528'); g.addColorStop(1, '#1C2A48'); c.fillStyle = g; c.fillRect(0, 0, W, H * .42);
       c.fillStyle = '#F6EBC8'; c.beginPath(); c.arc(W * .86, H * .3, 9 * dpr, 0, 7); c.fill();
       amb.forEach(a => { const o = .3 + .3 * Math.sin(t / 600 + a.p); c.fillStyle = `rgba(127,246,232,${o})`; c.beginPath(); c.arc(a.x * W, a.y * H, 1.2 * dpr, 0, 7); c.fill(); });
-      for (let i = sp.length - 1; i >= 0; i--) { const s = sp[i]; s.x += s.vx; s.y += s.vy; s.vy += .03 * dpr; s.l -= .018; if (s.l <= 0) { sp.splice(i, 1); continue; }
+      for (let i = sp.length - 1; i >= 0; i--) { const s = sp[i]; s.x += s.vx * k; s.y += s.vy * k; s.vy += .03 * dpr * k; s.l -= .018 * k; if (s.l <= 0) { sp.splice(i, 1); continue; }
         c.fillStyle = `rgba(160,255,245,${s.l})`; c.shadowColor = '#7FF6E8'; c.shadowBlur = 8 * dpr; c.beginPath(); c.arc(s.x, s.y, 1.8 * dpr * s.l + .5, 0, 7); c.fill(); c.shadowBlur = 0; } }
     raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
@@ -284,13 +287,16 @@ export const GAME_CSS = `
 .lade.auf{background:#F4E9D2;transform:translateY(4px);padding:8px}
 .fund{font-style:italic;font-size:.92rem;line-height:1.25;color:var(--ink)}
 .flagpick{display:flex;justify-content:center;gap:2px;flex-wrap:nowrap;margin-top:12px}
-.fpick{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--disp);font-size:.56rem;letter-spacing:.04em;padding:6px 0;min-width:0;min-height:64px}
+.fpick{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--disp);font-size:.66rem;letter-spacing:.04em;padding:6px 0;min-width:0;min-height:64px}
 .fpick span{width:36px;height:42px;background:var(--fc);border:1px solid rgba(0,0,0,.2);box-shadow:0 4px 8px -4px rgba(0,0,0,.4)}
 .fpick:disabled{opacity:.2}.fpick.nope{animation:shake .4s}
 .tajbox{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)}
 .tajbox svg{display:block;width:100%;height:auto}.gtaj .tajsunfix{display:none}
 .tajbox .tajsky{transition:fill .3s}.tajsun{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;box-shadow:0 0 30px 12px rgba(255,240,200,.6);pointer-events:none}
-.sunslide{width:100%;margin:16px 0 4px;accent-color:var(--c);height:30px}
+.sunslide{width:100%;margin:16px 0 4px;accent-color:var(--c);height:44px;-webkit-appearance:none;appearance:none;background:transparent}
+.sunslide::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#A9BCE0,#FFF3C8,#F09A6A)}
+.sunslide::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:-15px;border-radius:50%;background:radial-gradient(circle,#FFF3C8 55%,#F6D98A);box-shadow:0 0 0 2px #E3A93B,0 3px 8px rgba(0,0,0,.3)}
+.sunslide::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:#FFF3C8;border:2px solid #E3A93B}
 .tajlab{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--disp);letter-spacing:.08em}.tajlab .small{font-family:var(--serif);font-style:italic;letter-spacing:0}
 .lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#1A2450;padding:18px 10px;border-radius:12px}
 .lat svg{width:100%;height:auto;display:block;opacity:.45;transition:opacity .15s,transform .15s}

@@ -97,7 +97,8 @@ const YEAR = { b1: '2016', b2: '2016', b3: '2017', b4: '2017', b5: '2017', b6: '
 function toast(t, h = '') {
   let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.append(el); }
   el.innerHTML = (h ? `<span class="caps">${esc(h)}</span>` : '') + esc(t); el.classList.add('on');
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3000);
+  el.onclick = () => el.classList.remove('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3000 + 40 * (t.length + h.length));
 }
 const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -105,7 +106,8 @@ const ICON = {
   brief: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M3 7l9 7 9-7"/></svg>',
   loc: '<svg viewBox="0 0 28 18"><rect x="2" y="3" width="20" height="10" rx="2" fill="#FBF4E4"/><rect x="20" y="1" width="5" height="12" rx="1" fill="#FBF4E4"/><circle cx="7" cy="15" r="2.4" fill="#2A2630"/><circle cx="17" cy="15" r="2.4" fill="#2A2630"/><rect x="5" y="5" width="5" height="4" fill="#E3A93B"/><rect x="12" y="5" width="5" height="4" fill="#E3A93B"/></svg>',
 };
-const film = (src, k, a, b) => `<div class="film"><div class="fr">${scene(k)}<video src="${src}" autoplay muted loop playsinline preload="auto" onerror="this.remove()"></video></div><div class="cap"><span>${esc(a)}</span><span>${esc(b)}</span></div></div>`;
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const film = (src, k, a, b) => `<div class="film"><div class="fr">${scene(k)}${RM() ? '' : `<video src="${src}" autoplay muted playsinline preload="auto" onplaying="this.classList.add('on')" onended="this.classList.remove('on')" onerror="this.remove()"></video>`}</div><div class="cap"><span>${esc(a)}</span><span>${esc(b)}</span></div></div>`;
 
 /* ---------- Kontrolle ---------- */
 async function tryUnlock(ans, silent) {
@@ -121,15 +123,15 @@ async function gateGo() {
   const ok = await tryUnlock($('#ans').value); btn.disabled = false; btn.textContent = 'Fahrkarte lochen';
   if (!ok) { $('#ticket').classList.remove('shake'); void $('#ticket').offsetWidth; $('#ticket').classList.add('shake'); buzz(80);
     $('#hint').textContent = 'Leider nein. Kleiner Tipp: Der Name fängt mit F an.'; return; }
-  $('#punch').classList.add('on'); thunk(); buzz(30); setTimeout(start, 600);
+  $('#punch').classList.add('on'); thunk(); buzz(30); setTimeout(() => $('#gate').classList.add('leaving'), 420); setTimeout(start, 820);
 }
 $('#go').addEventListener('click', gateGo);
 $('#ans').addEventListener('keydown', e => { if (e.key === 'Enter') gateGo(); });
 
 /* ---------- Start ---------- */
-function start() {
+function start(resume) {
   $('#gate').classList.add('hidden');
-  if (!S.intro) showIntro(0); else openApp();
+  if (!S.intro) showIntro(0); else openApp(resume);
   navigator.serviceWorker?.controller?.postMessage({ type: 'prefetch' });
 }
 function showIntro(step) {
@@ -143,12 +145,15 @@ function showIntro(step) {
   } else {
     el.innerHTML = `<div>${film('film/prolog.mp4', 'abfahrt', 'Prolog', 'Berlin 2016')}
       <div class="paperbox" style="margin-top:22px"><div class="caps center" style="color:var(--ink3)">Prolog</div><h3 style="font-size:1.4rem">${esc(P.titel)}</h3><p>${esc(P.text)}</p>
-      <div class="center" style="margin-top:22px"><button class="btn" data-act="board">Einsteigen</button></div></div></div>`;
+      <div class="introgo"><button class="btn" data-act="board">Einsteigen</button></div></div></div>`;
   }
 }
-function openApp() {
-  $('#intro').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#tabs').classList.remove('hidden');
+function openApp(resume) {
+  $('#intro').classList.add('hidden'); $('#intro').innerHTML = ''; $('#app').classList.remove('hidden'); $('#tabs').classList.remove('hidden');
   sndIcon(); render(); easterEggs();
+  const lid = S.last, lt = lid && L(lid);
+  if (resume && lt && !S.read[lid] && (S.cur?.[lid] ?? S.pos[lid] ?? 0) > 0) { requestAnimationFrame(() => $(`.wg[data-open="${lid}"]`)?.scrollIntoView({ block: 'center' })); setTimeout(() => { openLetter(lid); toast(`Hier warst du stehen geblieben.`, `Waggon ${lt.nr}`); }, 500); }
+  if (!S.hshint && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) { S.hshint = 1; save(); setTimeout(() => toast('Im Browser „Teilen“ und dann „Zum Home-Bildschirm“. Dann wartet der Zug dort auf dich.', 'Tipp'), lid ? 7000 : 1600); }
 }
 
 /* ---------- Ansichten ---------- */
@@ -174,7 +179,7 @@ function fahrkarte() {
 }
 function vZug() {
   let h = `<div class="view"><div class="hero">${film('film/prolog.mp4', 'abfahrt', 'Pauli-Express', 'Berlin · Asien · Berlin')}
-    <h2>Der Pauli-Express</h2><p>Deine Briefe an mich · Oktober 2016 bis August 2017</p></div>
+    <h2>Der Pauli&#8209;Express</h2><p>Deine Briefe an mich · Oktober 2016 bis August 2017</p></div>
     ${fahrkarte()}
     <div class="paperbox air prolog"><h3>${esc(D.prolog.titel)}</h3><p>${esc(D.prolog.text)}</p></div>`;
   D.letters.forEach(l => {
@@ -202,17 +207,20 @@ let peek = false;
 function openLetter(id, opts = {}) {
   curL = L(id); S.last = id; peek = !!opts.peek;
   const st = steps(curL);
-  curStep = opts.step != null ? opts.step : (S.read[id] ? 0 : Math.min(S.pos[id] || 0, st.length - 1));
+  curStep = opts.step != null ? opts.step : (S.read[id] ? 0 : Math.min(S.cur?.[id] ?? S.pos[id] ?? 0, st.length - 1));
   save();
   const ab = $('#abteil'); renderAbteil(); ab.classList.add('open'); ab.setAttribute('aria-hidden', 'false'); ab.scrollTop = 0;
+  setTimeout(() => { if (ab.classList.contains('open')) { $('#app').classList.add('behind'); $$('#app video').forEach(v => v.pause()); } }, 480);
   document.body.style.overflow = 'hidden'; chug();
+  if (!history.state?.ab) history.pushState({ ab: 1 }, '');
   if (opts.full) setTimeout(() => openFull(opts.page, opts.q), 350);
 }
-function closeLetter() {
+function closeLetter(pop) {
+  if (!pop && history.state?.ab) { history.back(); return; }
   cleanup?.(); cleanup = null;
-  const ab = $('#abteil'); ab.classList.remove('open'); ab.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
+  const ab = $('#abteil'); ab.classList.remove('open'); ab.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; $('#app').classList.remove('behind');
   const id = curL?.id; render();
-  if (S.tab === 'zug' && id) requestAnimationFrame(() => $(`.wg[data-open="${id}"]`)?.scrollIntoView({ block: 'center' }));
+  if (S.tab === 'zug' && id) { const es = endst; requestAnimationFrame(() => (es ? $('.endst') : $(`.wg[data-open="${id}"]`))?.scrollIntoView({ block: es ? 'start' : 'center' })); if (es) setTimeout(() => $('.endst')?.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }), 350); } endst = false;
 }
 function renderAbteil() {
   const l = curL, st = steps(l), n = st.length;
@@ -224,19 +232,19 @@ function renderAbteil() {
   $('.rail .loc').innerHTML = ICON.loc;
   showStep(curStep, 0);
   const stg = $('#stage'); let sx = null, sy = 0;
-  stg.addEventListener('touchstart', e => { if (e.target.closest('.nogesture,canvas,svg.gsvg,input,.los')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  stg.addEventListener('touchstart', e => { if (e.target.closest('.nogesture,canvas,svg.gsvg,input,.los') || e.touches[0].clientX < 28 || e.touches[0].clientX > innerWidth - 28) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   stg.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
     if (Math.abs(dx) > 70 && Math.abs(dy) < 60) go(curStep + (dx < 0 ? 1 : -1)); }, { passive: true });
 }
 function go(i) {
   const n = steps(curL).length; if (i < 0 || i >= n || i === curStep) return;
   dir = i > curStep ? 1 : -1; curStep = i; peek = false; showStep(i, dir); if (dir > 0) chug();
-  $('#abteil').scrollTo({ top: 0, behavior: 'smooth' });
+  $('#abteil').scrollTo({ top: 0, behavior: 'auto' });
 }
 function showStep(i, d) {
   cleanup?.(); cleanup = null;
   const l = curL, st = steps(l), s = st[i], n = st.length;
-  if (!peek && !S.read[l.id]) { S.pos[l.id] = Math.max(S.pos[l.id] || 0, i); }
+  if (!peek && !S.read[l.id]) { S.pos[l.id] = Math.max(S.pos[l.id] || 0, i); S.cur = S.cur || {}; S.cur[l.id] = i; }
   if (!peek && s.t === 'ende' && !S.read[l.id]) { S.read[l.id] = Date.now(); l._fresh = true; }
   save();
   $$('.rail button').forEach((b, k) => { b.classList.toggle('cur', k === i); b.classList.toggle('done', k < i); });
@@ -278,21 +286,22 @@ function stepHtml(l, s, i, n) {
   const nx = D.letters[D.letters.indexOf(l) + 1];
   let h = `<div class="ttl"><div class="caps">Waggon ${l.nr} · Ende der Strecke</div><h2>${esc(l.titel)}</h2></div>
     <div class="stamped"><div class="pst" style="--c:${l.farbe}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${MARKE[l.id]}</span></div></div></div>
-    <p class="small" style="margin:10px 0 0">Die Briefmarke klebt jetzt im Koffer.</p></div>`;
+    ${S.read[l.id] ? '<p class="small" style="margin:10px 0 0">Die Briefmarke klebt jetzt im Koffer.</p>' : ''}</div>`;
   if (!l.verschollen) {
-    h += `<div class="endblock"><button class="bigopen" data-act="full" id="fullbtn">${ICON.brief.replace('<svg', '<svg style="color:var(--tinte)"')}<div><b>Den ganzen Brief lesen</b><span>${esc(l.pages.filter(p => /^Seite/.test(p.label)).length)} Seiten, Wort für Wort abgeschrieben</span></div></button>
+    h += `<div class="endblock"><button class="bigopen" data-act="full" id="fullbtn">${ICON.brief.replace('<svg', '<svg style="color:var(--tinte)"')}<div><b>Den ganzen Brief lesen</b><span>${seiten(l)}, Wort für Wort abgeschrieben</span></div></button>
       <div id="full"></div></div>`;
   } else h += `<div class="paperbox center" style="margin:16px 0"><p style="font-style:italic">Falls er doch noch auftaucht, bekommt er hier seinen Platz.</p></div>`;
   if (l.damals.length) h += `<div class="endblock"><h4>Damals</h4><div class="damals">${l.damals.map(d => `<div class="dcard"><h5>${esc(d.t)}</h5><p>${esc(d.x)}</p></div>`).join('')}</div></div>`;
   h += `<div class="endblock"><h4>Die Strecke</h4><div class="mapwrap" id="minimap" style="min-height:200px"></div></div>
     <div class="navrow"><button class="prev" data-step="${i - 1}" aria-label="Zurück">${ICON.prev}</button>
-    ${nx ? `<button class="btn" data-open="${nx.id}">Nächster Waggon · ${nx.nr} ›</button>` : `<button class="btn" data-act="close">Zur Endstation ›</button>`}</div>`;
+    ${nx ? `<button class="btn" data-open="${nx.id}">Nächster Waggon · ${nx.nr} ›</button>` : `<button class="btn" data-act="close" data-endst="1">Zur Endstation ›</button>`}</div>`;
   return h;
 }
+const seiten = l => { const n = l.pages.filter(p => /^Seite/.test(p.label)).length; return n === 1 ? '1 Seite' : n + ' Seiten'; };
 const briefHint = l => l.verschollen ? '' : `<button class="envhint" data-act="full" aria-label="Den ganzen Brief ${l.nr} lesen">
   <span class="ev"><span class="evpaper"><i></i><i></i><i></i></span><span class="evflap"></span><span class="evstamp" style="--c:${l.farbe}">${l.nr}</span></span>
-  <span class="evtxt"><b>Den ganzen Brief lesen</b><span>Brief ${l.nr} · ${l.pages.filter(p => /^Seite/.test(p.label)).length} Seiten, Wort für Wort abgeschrieben</span></span></button>`;
-const wonHtml = l => `<div class="won" style="--c:${l.farbe}"><span class="hole"></span><div><b>Feld ${l.nr} gelocht</b><span style="font-style:italic">${esc(SHORT[l.id])}. Schau auf deine Fahrkarte.</span></div></div>`;
+  <span class="evtxt"><b>Den ganzen Brief lesen</b><span>Brief ${l.nr} · ${seiten(l)}, Wort für Wort abgeschrieben</span></span></button>`;
+const wonHtml = l => `<div class="won" style="--c:${l.farbe}"><span class="hole"></span><div><b>Feld ${l.nr} gelocht</b><span style="font-style:italic">${esc(SHORT[l.id])}. Du siehst es auf deiner Fahrkarte vorn im Zug.</span></div></div>`;
 function startGame(l) {
   const root = $('#game');
   cleanup = game(l.spiel.k, root, {
@@ -306,19 +315,27 @@ function startGame(l) {
 }
 function openFull(page, q) {
   const st = steps(curL);
-  if (curStep !== st.length - 1) { const was = peek; peek = !S.read[curL.id] && !((S.pos[curL.id] || 0) >= st.length - 2); curStep = st.length - 1; showStep(curStep, 1); peek = was; }
-  const box = $('#full'); if (!box) return;
+  if (curStep !== st.length - 1) {
+    $('#lesen')?.remove(); const o = document.createElement('div'); o.id = 'lesen'; o.style.setProperty('--c', curL.farbe);
+    o.innerHTML = `<div class="abbar"><div class="row" style="padding-bottom:10px"><button class="backbtn" data-act="lclose">${ICON.back}Zurück zur Reise</button><div class="mid">Brief ${curL.nr}</div><span style="width:40px"></span></div></div>
+      <div class="inner" style="padding:16px 16px calc(40px + var(--safe-b))"><div class="endblock"><button class="bigopen" id="fullbtn" style="pointer-events:none">${ICON.brief.replace('<svg', '<svg style="color:var(--tinte)"')}<div><b>Der ganze Brief</b><span>${seiten(curL)}, Wort für Wort abgeschrieben</span></div></button><div id="full"></div></div></div>`;
+    document.body.append(o); requestAnimationFrame(() => o.classList.add('on')); history.pushState({ ab: 1, lesen: 1 }, '');
+  }
+  const box = $('#lesen #full') || $('#full'); if (!box) return;
   if (!box.innerHTML) {
     box.innerHTML = `<div class="modes"><button class="chip" data-mode="lese" aria-pressed="${S.mode === 'lese'}">Lesefassung</button><button class="chip" data-mode="genau" aria-pressed="${S.mode === 'genau'}">Wie geschrieben</button></div>
       <div class="papers ${S.mode === 'lese' ? 'lese' : ''}">${curL.pages.map(paperHtml).join('')}</div>`;
     drawDrawings(box); markSv();
     $('#fullbtn').querySelector('b').textContent = 'Der ganze Brief';
   }
+  $$('del.gu', box).forEach(d => { d.title = 'durchgestrichen, nicht mehr lesbar'; d.setAttribute('aria-label', 'unleserlich'); });
   let tgt = page != null ? $(`#pg-${page}`) : box;
   if (q && page != null && tgt) { const w = document.createTreeWalker(tgt, NodeFilter.SHOW_TEXT); let nd; const lq = q.toLowerCase();
     while ((nd = w.nextNode())) { const ix = nd.data.toLowerCase().indexOf(lq); if (ix >= 0 && !nd.parentElement.closest('del,.n')) { const r = document.createRange(); r.setStart(nd, ix); r.setEnd(nd, ix + q.length); const m = document.createElement('mark'); m.className = 'hit'; r.surroundContents(m); tgt = m; break; } } }
-  setTimeout(() => tgt.scrollIntoView({ behavior: 'smooth', block: tgt.tagName === 'MARK' ? 'center' : 'start' }), 80);
+  if (tgt === box && box.closest('#lesen')) return;
+  setTimeout(() => tgt.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block: tgt.tagName === 'MARK' ? 'center' : 'start' }), 80);
 }
+function closeLesen(pop) { const o = $('#lesen'); if (!o) return; if (!pop && history.state?.lesen) { history.back(); return; } o.classList.remove('on'); setTimeout(() => o.remove(), RM() ? 0 : 300); }
 function markSv() { $$('button.sv').forEach(b => b.classList.toggle('got', !!S.sv[b.dataset.sv])); }
 function getSv(id) {
   const sv = svList().find(s => s.id === id); if (!sv) return;
@@ -364,14 +381,17 @@ async function drawMap(box = $('#bigmap'), only = mapSel ? L(mapSel) : null) {
   const seen = new Set(), boxes = [], big = ['Jakarta', 'Bangkok', 'Yangon', 'Kathmandu', 'Delhi', 'Kolkata', 'Colombo', 'Hanoi', 'Saigon', 'Pai', 'Phnom Penh', 'Bangalore', 'Vientiane', 'Jaisalmer'];
   const dots = letters.flatMap(l => l.stops.map(p => proj([p.lon, p.lat])));
   dots.forEach(([x, y]) => boxes.push([x - 5, y - 5, x + 5, y + 5]));
-  let labels = '';
+  let labels = ''; const legend = [];
   letters.forEach(l => l.stops.forEach((p, i) => {
     const [x, y] = proj([p.lon, p.lat]);
     s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${only ? 5.5 : 4.2}" fill="${l.farbe}" class="stopdot"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="transparent" data-stop="${l.id}|${i}" style="cursor:pointer"/>`;
-    if ((only || !seen.has(p.n)) && (only || big.includes(p.n))) { const w = p.n.length * 6.2 + 4; let lx = x + 7; if (lx + w > W - 4) lx = x - 7 - w;
-      const bx = [lx, y - 8, lx + w, y + 4]; if (!boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]))) { boxes.push(bx); labels += `<text x="${lx.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" class="maplabel">${esc(p.n)}</text>`; seen.add(p.n); } }
+    if ((only || !seen.has(p.n)) && (only || big.includes(p.n))) { const w = p.n.length * 6.2 + 4;
+      const cand = [[x + 7, y + 3.5], [x - 7 - w, y + 3.5], [x - w / 2, y - 9], [x - w / 2, y + 15]];
+      const fit = cand.map(([lx, ly]) => [lx, ly, [lx, ly - 11.5, lx + w, ly + .5]]).find(([lx, ly, bx]) => bx[0] > 2 && bx[2] < W - 2 && bx[1] > 2 && bx[3] < H - 2 && !boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3])));
+      if (fit) { boxes.push(fit[2]); labels += `<text x="${fit[0].toFixed(1)}" y="${fit[1].toFixed(1)}" class="maplabel">${esc(p.n)}</text>`; seen.add(p.n); }
+      else if (only && !legend.includes(p.n)) legend.push(p.n); }
   }));
-  s += labels + `</svg>`; box.innerHTML = s;
+  s += labels + `</svg>`; box.innerHTML = s + (legend.length ? `<p class="small" style="margin:6px 4px 0;color:var(--ink3)">Außerdem auf der Strecke: ${legend.map(esc).join(' · ')}</p>` : '');
   box.onclick = e => { const c = e.target.closest('[data-stop]'); $('.maptip', box)?.remove(); if (!c) return;
     const [id, i] = c.dataset.stop.split('|'), l = L(id), p = l.stops[i];
     box.insertAdjacentHTML('beforeend', `<div class="maptip"><div><span class="caps" style="color:var(--saffron)">Waggon ${l.nr}</span><br>${esc(p.n)}</div>${box.id === 'bigmap' ? `<button class="btn warm" data-open="${l.id}">Einsteigen</button>` : ''}</div>`); };
@@ -431,7 +451,7 @@ function settings() {
 function about() {
   $('#ov')?.remove();
   sheet(`<h3>Über die Abschriften</h3>
-    <p>Alle deine Briefe sind Wort für Wort abgeschrieben, mit deiner eigenen Rechtschreibung. In der <b>Lesefassung</b> sind Streichungen und Anmerkungen ausgeblendet. Unter <b>Wie geschrieben</b> erscheinen sie wieder: <del>Gestrichenes</del>, über der Zeile Eingefügtes, <span style="border-bottom:1.5px dotted var(--ink3)">unsicher Gelesenes</span> und [Anmerkungen].</p>
+    <p>Alle deine Briefe sind Wort für Wort abgeschrieben, mit deiner eigenen Rechtschreibung. In der <b>Lesefassung</b> sind Streichungen und Anmerkungen ausgeblendet. Unter <b>Wie geschrieben</b> erscheinen sie wieder: <del>Gestrichenes</del>, über der Zeile Eingefügtes, <span style="border-bottom:1.5px dotted var(--ink3)">unsicher Gelesenes</span> und [Anmerkungen]. Ein grauer Balken ▬ steht für ein durchgestrichenes Wort, das nicht mehr zu entziffern ist.</p>
     <p>Die Zitate in den Stationen stehen genau so in deinen Briefen. Daten, die nicht auf den Briefen stehen, sind aus dem Inhalt erschlossen. Die Briefpapiere und Umschläge sind den Originalen nachempfunden, die Anschrift ist weggelassen.</p>
     <p class="caps" style="margin:18px 0 6px;color:var(--ink3)">Quellen zu „Damals“</p>
     <ul style="padding-left:18px;font-size:.98rem;margin:0">${D.quellen.map(([t, u]) => `<li style="margin-bottom:6px"><a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--ink2)">${esc(t)}</a></li>`).join('')}</ul>
@@ -444,31 +464,37 @@ function easterEggs() {
   if (m === 1 && day === 4) setTimeout(() => { toast(`Alles Gute zum Geburtstag, Pauli! Heute vor ${d.getFullYear() - 2017} Jahren hast du dir auf einer Insel selbst das „beste Geschenk“ gemacht.`, '4. Januar'); confetti(); }, 900);
   if (m === 12 && day >= 24 && day <= 26) snow();
 }
+function fx(n, make, step, dur) {
+  if (RM()) return;
+  const c = document.createElement('canvas'); c.className = 'snow'; document.body.append(c); const x = c.getContext('2d'), dpr = devicePixelRatio || 1;
+  const W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr; c.style.width = '100%'; c.style.height = '100%';
+  const P = Array.from({ length: n }, () => make(W, H, dpr)); let last = performance.now(), t0 = last;
+  (function f(now) { const dt = Math.min(.05, (now - last) / 1000), el = (now - t0) / 1000; last = now; x.clearRect(0, 0, W, H);
+    let alive = 0; P.forEach(p => { if (p.dead) return; step(p, dt, el, W, H, dpr, x, el > dur); if (!p.dead) alive++; });
+    if (alive) requestAnimationFrame(f); else c.remove(); })(last);
+}
 function confetti() {
-  const c = document.createElement('canvas'); c.className = 'snow'; document.body.append(c); const x = c.getContext('2d');
-  const W = c.width = innerWidth * devicePixelRatio, H = c.height = innerHeight * devicePixelRatio; c.style.width = '100%'; c.style.height = '100%';
   const cols = ['#E3A93B', '#E7A1A8', '#1F4E5A', '#B5412F', '#8FC1BE'];
-  const P = Array.from({ length: 120 }, () => ({ x: Math.random() * W, y: -Math.random() * H, v: 2 + Math.random() * 3, c: cols[Math.random() * 5 | 0], a: Math.random() * 6 }));
-  let t = 0; (function f() { x.clearRect(0, 0, W, H); P.forEach(p => { p.y += p.v * devicePixelRatio; p.a += .05; x.save(); x.translate(p.x + Math.sin(p.a) * 20, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-5, -3, 10, 6); x.restore(); });
-    if (++t < 260) requestAnimationFrame(f); else c.remove(); })();
+  fx(120, (W, H) => ({ x: Math.random() * W, y: -Math.random() * H, v: 120 + Math.random() * 180, c: cols[Math.random() * 5 | 0], a: Math.random() * 6 }),
+    (p, dt, el, W, H, d, x) => { p.y += p.v * d * dt; p.a += 3 * dt; if (p.y > H + 20 * d) { p.dead = true; return; }
+      x.save(); x.translate(p.x + Math.sin(p.a) * 20 * d, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-5 * d, -3 * d, 10 * d, 6 * d); x.restore(); }, 0);
 }
 function snow() {
-  const c = document.createElement('canvas'); c.className = 'snow'; document.body.append(c); const x = c.getContext('2d');
-  const W = c.width = innerWidth, H = c.height = innerHeight;
-  const P = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: .3 + Math.random() * .8, r: 1 + Math.random() * 2 }));
-  let t = 0; (function f() { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,250,240,.8)'; P.forEach(p => { p.y += p.v; p.x += Math.sin((t + p.y) / 40) * .3; if (p.y > H) p.y = -4; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); });
-    if (++t < 900) requestAnimationFrame(f); else c.remove(); })();
+  fx(60, (W, H) => ({ x: Math.random() * W, y: Math.random() * H, v: 18 + Math.random() * 48, r: 1 + Math.random() * 2 }),
+    (p, dt, el, W, H, d, x, done) => { p.y += p.v * d * dt; p.x += Math.sin(el * 1.5 + p.y / (40 * d)) * 18 * d * dt;
+      if (p.y > H + 4 * d) { if (done) { p.dead = true; return; } p.y = -4 * d; }
+      x.fillStyle = 'rgba(255,250,240,.8)'; x.beginPath(); x.arc(p.x, p.y, p.r * d, 0, 7); x.fill(); }, 25);
 }
 
 /* ---------- Klicks ---------- */
 document.addEventListener('click', e => {
   const tt = e.target.closest('[data-turn]'); if (tt) { $(`#pg-${tt.dataset.turn}`)?.classList.toggle('on'); buzz(10); return; }
-  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-step],[data-mode],[data-theme],[data-map],[data-sv],[data-svshow],[data-qs],[data-field]');
+  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-step],button[data-mode],button[data-theme],[data-map],[data-sv],[data-svshow],[data-qs],[data-field]');
   if (!t) return;
   const ds = t.dataset;
   if (ds.tab) { S.tab = ds.tab; save(); render(); scrollTo(0, 0); return; }
   if (ds.open) { $('#ov')?.remove(); if ($('#abteil.open')) { cleanup?.(); cleanup = null; } openLetter(ds.open, ds.page != null ? { full: true, page: +ds.page, q: (S.q || '').trim() } : {}); return; }
-  if (ds.step != null) { go(+ds.step); return; }
+  if (ds.step != null) { const k = +ds.step; if (t.closest('.rail') && curL && !S.read[curL.id] && k > (S.pos[curL.id] || 0) + 1) { toast('Erst die Stationen davor, dann geht es weiter.'); buzz(20); return; } go(k); return; }
   if (ds.field) { const l = L(ds.field); buzz(8); openLetter(l.id, { step: gameStep(l), peek: true }); return; }
   if (ds.mode) { S.mode = ds.mode; save(); $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode)); $('.papers')?.classList.toggle('lese', S.mode === 'lese'); return; }
   if (ds.theme) { S.theme = ds.theme; save(); applyTheme(); $$('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === S.theme)); return; }
@@ -477,7 +503,8 @@ document.addEventListener('click', e => {
   if (ds.svshow) { const s = svList().find(x => x.id === ds.svshow); toast(s.x, s.w); return; }
   if (ds.qs) { S.q = ds.qs; $('#q').value = S.q; doSearch(); return; }
   const a = ds.act;
-  if (a === 'close') closeLetter();
+  if (a === 'lclose') closeLesen();
+  else if (a === 'close') { endst = !!t.dataset.endst; if (history.state?.ab) { history.go(history.state.lesen ? -2 : -1); } else { closeLesen(true); closeLetter(true); } }
   else if (a === 'full') openFull();
   else if (a === 'settings') settings();
   else if (a === 'about') about();
@@ -487,9 +514,11 @@ document.addEventListener('click', e => {
   else if (a === 'reset') { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Wirklich? Nochmal tippen'; t.style.background = 'var(--red)'; t.style.color = '#FBF4E4'; t.style.borderColor = 'var(--red)'; return; } resetAll(); }
   else if (a === 'replay') { $('#ov')?.remove(); $('#app').classList.add('hidden'); $('#tabs').classList.add('hidden'); showIntro(0); }
 });
+window.addEventListener('popstate', () => { if (!history.state?.lesen) closeLesen(true); if (!history.state?.ab && $('#abteil.open')) closeLetter(true); });
+let endst = false;
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if ($('#ov')) $('#ov').remove(); else if ($('#abteil.open')) closeLetter(); }
-  if ($('#abteil.open') && !e.target.closest('input')) { if (e.key === 'ArrowRight') go(curStep + 1); if (e.key === 'ArrowLeft') go(curStep - 1); }
+  if (e.key === 'Escape') { if ($('#ov')) $('#ov').remove(); else if ($('#lesen')) closeLesen(); else if ($('#abteil.open')) closeLetter(); }
+  if ($('#abteil.open') && !$('#lesen') && !e.target.closest('input')) { if (e.key === 'ArrowRight') go(curStep + 1); if (e.key === 'ArrowLeft') go(curStep - 1); }
 });
 
 /* ---------- Zurücksetzen ---------- */
@@ -504,7 +533,7 @@ if (location.hash === '#reset') { try { localStorage.removeItem(KEY); } catch (e
 /* ---------- Los ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (async () => {
-  if (S.a && await tryUnlock(S.a, true)) { $('#gate').classList.add('hidden'); start(); }
+  if (S.a && await tryUnlock(S.a, true)) { $('#gate').classList.add('hidden'); start(true); }
   else setTimeout(() => $('#ans').focus(), 300);
 })();
 window.__pe = { go: i => go(i), open: id => openLetter(id), S: () => S };
