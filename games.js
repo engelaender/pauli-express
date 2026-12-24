@@ -225,21 +225,37 @@ G.rennen = (root, ctx) => {
       <rect y="72" width="320" height="98" fill="#C9A27A"/>${range(3).map(i => `<path d="M0 ${107 + i * 21} H320" stroke="#E8D4B4" stroke-width="1" stroke-dasharray="4 6"/>`).join('')}
       <path d="M296 76 V170" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>
       ${range(4).map(i => `<g id="p${i}"><g class="flipper"><g class="a-gallop"><path d="M-12 -12 q2 -6 10 -6 h8 l5 -6 l4 1 l1 6 l-4 1 l-3 4 v6 l3 8 h-2 l-4 -7 h-10 l-4 7 h-2 l2 -8 q-4 -2 -4 -6z" fill="${['#8B5A3C', '#5B3A26', '#3E2A1E', '#A0522D'][i]}"/><path d="M-2 -18 l-1 -8 h6 l1 8z" fill="${['#4E7FB8', '#C9443A', '#E3A93B', '#7FB5AC'][i]}"/><circle cx="1" cy="-29" r="3" fill="#7a5a40"/></g></g>${i === 0 ? '<g transform="translate(-14 -30)"><path d="M0 0 v-14" stroke="#2A2630" stroke-width="1"/><path d="M0 -14 h12 l-3 4 l3 4 h-12z" fill="#E3A93B"/><text x="1.5" y="-8.6" font-size="5.4" fill="#2A2630" font-family="Playfair Display SC,serif">du</text></g>' : ''}</g>`).join('')}</svg>
-    <div class="center" style="margin-top:14px"><button class="btn" id="hop">Hü!</button></div><p class="gstat" id="gs">Tippe schnell auf „Hü!“. Dein Pony trägt das gelbe Fähnchen. Egal welcher Platz: Hauptsache, du kommst an.</p>`;
-  const P = range(4).map(i => ({ x: 30, y: 98 + i * 21, dir: 1, v: 0, turn: 0, done: false }));
-  let raf, last = performance.now(), fin = [], started = false, over = false;
+    <div class="center" style="margin-top:14px"><button class="btn" id="hop">Hü!</button></div><p class="gstat" id="gs"></p>`;
+  const P = range(4).map(i => ({ x: 30, y: 98 + i * 21, v: 0, buck: 0, bucked: 0, done: false, base: [0, 40, 37, 34][i] }));
+  const $ = q => root.querySelector(q), gs = $('#gs'), hop = $('#hop');
+  let raf, last = performance.now(), fin = [], phase = 'wait', t0 = 0, over = false, taps = 0;
+  const say = t => { gs.textContent = t; };
+  const dust = x => { const sv = $('svg'), d = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); d.setAttribute('cx', x - 14); d.setAttribute('cy', P[0].y + 5); d.setAttribute('r', 3); d.setAttribute('fill', '#E8D4B4'); d.style.transition = 'all .5s ease-out'; sv.append(d); requestAnimationFrame(() => { d.setAttribute('r', 7); d.setAttribute('cx', x - 24); d.style.opacity = 0; }); setTimeout(() => d.remove(), 520); };
+  const go = () => { if (phase !== 'wait') return; phase = 'count'; t0 = performance.now(); hop.textContent = '3'; ctx.tone(440, .08); };
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (phase === 'count') { const k = 3 - Math.floor((now - t0) / 650); if (k > 0) { if (hop.textContent !== String(k)) { hop.textContent = k; ctx.tone(440, .08); } } else { phase = 'run'; hop.textContent = 'Hü!'; say('Los! Tipp, so schnell du kannst!'); ctx.tone(880, .15); ctx.buzz(30); } }
+    const lead = Math.max(...P.map(p => p.x));
     P.forEach((p, i) => { if (p.done) return;
-      if (started && Math.random() < (i ? .3 : .12) * dt && !p.turn) { p.turn = .6 + Math.random() * .3; if (!i) { root.querySelector('#gs').textContent = 'Dein Pony dreht um! Kurz warten …'; ctx.tone(220); } }
-      if (p.turn) { p.turn -= dt; p.dir = -1; if (p.turn <= 0) { p.turn = 0; p.dir = 1; if (!i && !over) root.querySelector('#gs').textContent = 'Weiter, tippen!'; } }
-      if (i && started) p.v = 21 + 6 * Math.sin(now / 700 + i) - i * 1.5;
-      p.x = clamp(p.x + p.v * p.dir * dt, 10, 300); if (!i) p.v *= Math.pow(.95, dt * 60);
-      if (p.x >= 296) { p.done = true; fin.push(i); if (!i) end(); }
-      const g = root.querySelector('#p' + i); g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y})`); g.querySelector('.a-gallop').style.animationPlayState = (p.v * (p.turn ? 0 : 1) > 5) ? 'running' : 'paused'; g.querySelector('.flipper').setAttribute('transform', p.dir < 0 ? 'scale(-1 1)' : ''); });
-    if (P.some(p => !p.done)) raf = requestAnimationFrame(loop); };
-  const end = () => { if (over) return; over = true; const place = fin.indexOf(0) + 1;
-    root.querySelector('#gs').textContent = (place === 1 ? 'Erster Platz! ' : `Platz ${place}. `) + 'Eine einzige Lachnummer, und alle amüsieren sich prächtig.'; ctx.win(); root.querySelector('#hop').disabled = true; };
-  root.querySelector('#hop').addEventListener('pointerdown', e => { e.preventDefault(); started = true; if (P[0].turn) return; P[0].v = Math.min(95, P[0].v + 24); ctx.buzz(6);  });
+      if (phase === 'run') {
+        if (!p.buck && !p.bucked && p.x > 90 + i * 25 && Math.random() < (i ? .9 : .5) * dt) { p.buck = .7; p.bucked = 1; if (!i) { say('Dein Pony bockt! Kurz festhalten …'); ctx.tone(220, .1); } }
+        if (p.buck) { p.buck = Math.max(0, p.buck - dt); if (!p.buck && !i && !over) say('Weiter, tippen!'); }
+        if (i) { const pull = clamp((P[0].x - p.x) * .3, -12, 8); p.v = p.buck ? 0 : p.base + pull + 7 * Math.sin(now / 520 + i * 2); }
+        else { if (p.buck) p.v *= Math.pow(.2, dt); p.v *= Math.pow(.965, dt * 60); }
+        p.x = Math.min(300, p.x + Math.max(0, p.v) * dt);
+        if (p.x >= 296) { p.done = true; fin.push(i); if (!i) end(); else if (!over && fin.length === 1) say('Der Erste ist schon im Ziel. Weiter!'); }
+      }
+      const g = $('#p' + i), rear = p.buck ? Math.sin(p.buck / .7 * Math.PI) * 24 : 0;
+      g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y})`);
+      g.querySelector('.flipper').setAttribute('transform', rear ? `rotate(${-rear.toFixed(1)} -10 6)` : '');
+      g.querySelector('.a-gallop').style.animationPlayState = (p.v > 6 && !p.buck) ? 'running' : 'paused';
+      g.querySelector('.a-gallop').style.animationDuration = p.v > 6 ? `${clamp(18 / p.v, .22, .6).toFixed(2)}s` : ''; });
+    if (phase === 'run' && !over) { const place = 1 + P.slice(1).filter(p => p.x > P[0].x).length; const el = $('#plc'); if (el) el.textContent = `Platz ${place}`; }
+    if (P.some(p => !p.done) || phase !== 'run') raf = requestAnimationFrame(loop); };
+  const end = () => { if (over) return; over = true; const place = fin.indexOf(0) + 1; $('#plc').textContent = place === 1 ? '1. Platz!' : `Platz ${place}`;
+    say((place === 1 ? 'Erster Platz! ' : `Platz ${place}. `) + 'Eine einzige Lachnummer, und alle amüsieren sich prächtig.'); ctx.win(); hop.disabled = true; hop.textContent = place === 1 ? '🏆' : 'Im Ziel'; };
+  hop.addEventListener('pointerdown', e => { e.preventDefault(); if (phase === 'wait') { go(); return; } if (phase !== 'run' || P[0].buck || over) return; taps++; P[0].v = Math.min(92, P[0].v + 22); ctx.buzz(6); if (taps % 2) dust(P[0].x); });
+  hop.textContent = 'Start'; say('Tipp auf „Start“. Nach 3 – 2 – 1 geht es los: dann so schnell wie möglich auf „Hü!“ tippen. Dein Pony trägt das gelbe Fähnchen.');
+  $('svg').insertAdjacentHTML('beforeend', '<text id="plc" x="10" y="88" font-family="Playfair Display SC,serif" font-size="9" letter-spacing="1" fill="#5E321E"></text>');
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
 };
