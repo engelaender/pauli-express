@@ -97,7 +97,7 @@ const YEAR = { b1: '2016', b2: '2016', b3: '2017', b4: '2017', b5: '2017', b6: '
 function toast(t, h = '') {
   let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.append(el); }
   el.innerHTML = (h ? `<span class="caps">${esc(h)}</span>` : '') + esc(t); el.classList.add('on');
-  el.onclick = () => el.classList.remove('on');
+  el.onclick = () => el.classList.remove('on'); el.classList.toggle('top', !!$('#abteil.open'));
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3000 + 40 * (t.length + h.length));
 }
 const ICON = {
@@ -118,14 +118,17 @@ async function tryUnlock(ans, silent) {
     D = JSON.parse(new TextDecoder().decode(plain)); S.a = a; save(); return true;
   } catch (e) { if (!silent) console.warn(e); return false; }
 }
+if (navigator.standalone) document.documentElement.classList.add('standalone');
+let gateFails = 0;
 async function gateGo() {
   const btn = $('#go'); btn.disabled = true; $('#hint').textContent = ''; btn.textContent = 'Wird gelocht …';
   const ok = await tryUnlock($('#ans').value); btn.disabled = false; btn.textContent = 'Fahrkarte lochen';
   if (!ok) { $('#ticket').classList.remove('shake'); void $('#ticket').offsetWidth; $('#ticket').classList.add('shake'); buzz(80);
-    $('#hint').textContent = 'Leider nein. Kleiner Tipp: Der Name fängt mit F an.'; return; }
+    gateFails++; $('#hint').textContent = ['Leider nein. Kleiner Tipp: Der Name fängt mit F an.', 'Fast. Er hat sechs Buchstaben: F _ _ _ _ y.', 'Noch ein Tipp: Fre… und dann ein Spitzname.'][Math.min(2, gateFails - 1)]; return; }
   $('#punch').classList.add('on'); thunk(); buzz(30); setTimeout(() => $('#gate').classList.add('leaving'), 420); setTimeout(start, 820);
 }
 $('#go').addEventListener('click', gateGo);
+const cyFix = () => { const c = $('#ticket .cut'); if (c) $('#ticket').style.setProperty('--cy', (c.offsetTop + 1) + 'px'); }; cyFix(); addEventListener('resize', cyFix); document.fonts?.ready.then(cyFix);
 $('#ans').addEventListener('keydown', e => { if (e.key === 'Enter') gateGo(); });
 
 /* ---------- Start ---------- */
@@ -152,8 +155,7 @@ function openApp(resume) {
   $('#intro').classList.add('hidden'); $('#intro').innerHTML = ''; $('#app').classList.remove('hidden'); $('#tabs').classList.remove('hidden');
   sndIcon(); render(); easterEggs();
   const lid = S.last, lt = lid && L(lid);
-  if (resume && lt && !S.read[lid] && (S.cur?.[lid] ?? S.pos[lid] ?? 0) > 0) { requestAnimationFrame(() => $(`.wg[data-open="${lid}"]`)?.scrollIntoView({ block: 'center' })); setTimeout(() => { openLetter(lid); toast(`Hier warst du stehen geblieben.`, `Waggon ${lt.nr}`); }, 500); }
-  if (!S.hshint && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) { S.hshint = 1; save(); setTimeout(() => toast('Im Browser „Teilen“ und dann „Zum Home-Bildschirm“. Dann wartet der Zug dort auf dich.', 'Tipp'), lid ? 7000 : 1600); }
+  if (resume && lt && !S.read[lid] && (S.cur?.[lid] ?? S.pos[lid] ?? 0) > 0) { requestAnimationFrame(() => $(`.wg[data-open="${lid}"]`)?.scrollIntoView({ block: 'center' })); setTimeout(() => { openLetter(lid, { quiet: true }); toast(`Hier warst du stehen geblieben.`, `Waggon ${lt.nr}`); }, 500); }
 }
 
 /* ---------- Ansichten ---------- */
@@ -174,14 +176,16 @@ function pauseOffscreen(root) {
 function fahrkarte() {
   const n = Object.keys(S.won).filter(k => L(k)).length;
   return `<div class="fk" id="fk"><div class="hd"><b>Deine Fahrkarte</b><span class="caps" style="color:#8C8172">${n} von 9 gelocht</span></div>
-    <div class="grid">${D.letters.map(l => `<button class="f ${S.won[l.id] ? 'on' : ''}" style="--c:${l.farbe}" data-field="${l.id}"><span class="n">${l.nr}</span><span class="hole"></span><span class="w">${esc(SHORT[l.id])}</span></button>`).join('')}</div>
+    <div class="grid">${D.letters.map(l => `<button class="f ${S.won[l.id] ? 'on' : ''} ${freshWin === l.id ? 'new' : ''}" style="--c:${l.farbe}" data-field="${l.id}"><span class="n">${l.nr}</span><span class="hole"></span><span class="w">${esc(SHORT[l.id])}</span></button>`).join('')}</div>
     <p class="foot">${n === 9 ? 'Alle Felder gelocht. Gute Reise!' : 'Jeder Waggon hat ein kleines Spiel. Wer es schafft, locht ein Feld.'}</p></div>`;
 }
 function vZug() {
-  let h = `<div class="view"><div class="hero">${film('film/prolog.mp4', 'abfahrt', 'Pauli-Express', 'Berlin · Asien · Berlin')}
-    <h2>Der Pauli&#8209;Express</h2><p>Deine Briefe an mich · Oktober 2016 bis August 2017</p></div>
+  const nxt = D.letters.find(l => !l.verschollen && !S.read[l.id]);
+  let h = `<div class="view"><div class="hero">
+    <h2>Der Pauli&#8209;Express</h2><p>Deine Briefe an mich<br>Oktober 2016 bis August 2017</p>
+    ${nxt ? `<div class="center" style="margin-top:14px"><button class="btn" data-open="${nxt.id}">${S.pos[nxt.id] != null ? 'Weiter in' : 'Einsteigen in'} Waggon ${nxt.nr} ›</button></div>` : ''}</div>
     ${fahrkarte()}
-    <div class="paperbox air prolog"><h3>${esc(D.prolog.titel)}</h3><p>${esc(D.prolog.text)}</p></div>`;
+    <details class="paperbox air prolog"><summary><h3>${esc(D.prolog.titel)}</h3><span class="small">Der Prolog, noch einmal</span></summary><div class="frame" style="margin:12px 0">${scene('abfahrt')}</div><p>${esc(D.prolog.text)}</p></details>`;
   D.letters.forEach(l => {
     const pos = S.pos[l.id], started = pos != null && !S.read[l.id];
     h += `<div class="coupling"><i></i></div>
@@ -194,7 +198,7 @@ function vZug() {
     if (D.halte[l.id]) { const H = D.halte[l.id]; h += `<div class="coupling"><i></i></div><div class="halt"><span class="caps">${esc(H.datum)}</span><b>${esc(H.titel)}</b><p>${esc(H.text)}</p></div>`; }
   });
   const E = D.epilog;
-  h += `<div class="coupling"><i></i></div><div class="paperbox air endst"><h3>${esc(E.titel)}</h3><div class="ort">${esc(E.ort)}</div><p>${esc(E.text)}</p></div>
+  h += `<div class="coupling"><i></i></div><i class="prellbock" aria-hidden="true"></i><div class="paperbox air endst"><h3>${esc(E.titel)}</h3><div class="ort">${esc(E.ort)}</div><p>${esc(E.text)}</p></div>
     <p class="small center" style="margin-bottom:24px"><button class="linkish" data-act="about">Über diese Abschriften und Quellen</button></p></div>`;
   return h;
 }
@@ -211,7 +215,7 @@ function openLetter(id, opts = {}) {
   save();
   const ab = $('#abteil'); renderAbteil(); ab.classList.add('open'); ab.setAttribute('aria-hidden', 'false'); ab.scrollTop = 0;
   setTimeout(() => { if (ab.classList.contains('open')) { $('#app').classList.add('behind'); $$('#app video').forEach(v => v.pause()); } }, 480);
-  document.body.style.overflow = 'hidden'; chug();
+  document.body.style.overflow = 'hidden'; if (!opts.quiet) chug();
   if (!history.state?.ab) history.pushState({ ab: 1 }, '');
   if (opts.full) setTimeout(() => openFull(opts.page, opts.q), 350);
 }
@@ -219,12 +223,15 @@ function closeLetter(pop) {
   if (!pop && history.state?.ab) { history.back(); return; }
   cleanup?.(); cleanup = null;
   const ab = $('#abteil'); ab.classList.remove('open'); ab.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; $('#app').classList.remove('behind');
-  const id = curL?.id; render();
+  const id = curL?.id, fw = freshWin; freshWin = null; closing = false;
+  setTimeout(() => { if (!ab.classList.contains('open')) { $('#abinner').innerHTML = ''; } }, 480);
+  if (S.tab === 'zug' && fw) { render(); requestAnimationFrame(() => $('.fk')?.scrollIntoView({ block: 'center' })); setTimeout(thunk, 600); endst = false; return; }
+  render();
   if (S.tab === 'zug' && id) { const es = endst; requestAnimationFrame(() => (es ? $('.endst') : $(`.wg[data-open="${id}"]`))?.scrollIntoView({ block: es ? 'start' : 'center' })); if (es) setTimeout(() => $('.endst')?.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }), 350); } endst = false;
 }
 function renderAbteil() {
   const l = curL, st = steps(l), n = st.length;
-  $('#abinner').innerHTML = `<div style="--c:${l.farbe}">
+  $('#abinner').innerHTML = `<div style="--c:${l.farbe};--on:${onC(l.farbe)}">
     <div class="abbar"><div class="row"><button class="backbtn" data-act="close">${ICON.back}Zum Zug</button><div class="mid">Waggon ${l.nr}</div>
       ${l.verschollen ? '<span style="width:84px"></span>' : `<button class="briefbtn" data-act="full">${ICON.brief}Brief</button>`}</div>
       <div class="rail">${st.map((s, i) => `<button data-step="${i}" style="left:${(i / (n - 1) * 100).toFixed(2)}%" aria-label="${s.t === 'station' ? esc(l.kapitel[s.i].ort) : { titel: 'Anfang', spiel: 'Spiel', ende: 'Ende' }[s.t]}"></button>`).join('')}<span class="loc"></span></div></div>
@@ -247,7 +254,8 @@ function showStep(i, d) {
   if (!peek && !S.read[l.id]) { S.pos[l.id] = Math.max(S.pos[l.id] || 0, i); S.cur = S.cur || {}; S.cur[l.id] = i; }
   if (!peek && s.t === 'ende' && !S.read[l.id]) { S.read[l.id] = Date.now(); l._fresh = true; }
   save();
-  $$('.rail button').forEach((b, k) => { b.classList.toggle('cur', k === i); b.classList.toggle('done', k < i); });
+  const reach = S.read[l.id] ? 1e9 : Math.max(S.pos[l.id] ?? 0, peek ? -1 : i);
+  $$('.rail button').forEach((b, k) => { b.classList.toggle('cur', k === i); b.classList.toggle('done', k < i && k <= reach); });
   $('.rail .loc').style.left = (i / (n - 1) * 100) + '%';
   const stg = $('#stage');
   stg.innerHTML = `<div class="step ${d < 0 ? 'back' : ''}">${stepHtml(l, s, i, n)}</div>`;
@@ -278,14 +286,14 @@ function stepHtml(l, s, i, n) {
   }
   if (s.t === 'spiel') {
     const g = l.spiel, won = S.won[l.id];
-    return `<div class="gamehead"><div class="caps" style="color:var(--c);filter:brightness(.8)">Kleines Spiel · Waggon ${l.nr} · ${esc(l.kapitel[g.nach].ort)}</div><h3>${esc(g.titel)}</h3><p>${esc(g.hilfe)}</p></div>
+    return `<div class="gamehead"><div class="caps" style="color:var(--c);filter:brightness(.8)">Spiel · ${esc(l.kapitel[g.nach].ort)}</div><h3>${esc(g.titel)}</h3><p>${esc(g.hilfe)}</p></div>
       <div class="gamecard nogesture" id="game"></div><div id="wonbox">${won ? wonHtml(l) : ''}</div>
       <div class="navrow">${`<button class="prev" data-step="${i - 1}" aria-label="Zurück">${ICON.prev}</button>`}<button class="btn ${won ? '' : 'ghost'}" data-step="${i + 1}" id="gamenext">${won ? 'Weiter ›' : 'Überspringen ›'}</button></div>`;
   }
   // Ende
   const nx = D.letters[D.letters.indexOf(l) + 1];
   let h = `<div class="ttl"><div class="caps">Waggon ${l.nr} · Ende der Strecke</div><h2>${esc(l.titel)}</h2></div>
-    <div class="stamped"><div class="pst" style="--c:${l.farbe}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${MARKE[l.id]}</span></div></div></div>
+    <div class="stamped"><div class="pst" style="--c:${l.farbe}"><div class="in">${scene(l.szene)}<div class="lab"><span>${l.nr}</span><span>${MARKE[l.id]}</span></div></div>${l.verschollen ? '<div class="pmark lost">Unzustellbar · Vientiane?</div>' : pmark(l)}</div>
     ${S.read[l.id] ? '<p class="small" style="margin:10px 0 0">Die Briefmarke klebt jetzt im Koffer.</p>' : ''}</div>`;
   if (!l.verschollen) {
     h += `<div class="endblock"><button class="bigopen" data-act="full" id="fullbtn">${ICON.brief.replace('<svg', '<svg style="color:var(--tinte)"')}<div><b>Den ganzen Brief lesen</b><span>${seiten(l)}, Wort für Wort abgeschrieben</span></div></button>
@@ -297,6 +305,9 @@ function stepHtml(l, s, i, n) {
     ${nx ? `<button class="btn" data-open="${nx.id}">Nächster Waggon · ${nx.nr} ›</button>` : `<button class="btn" data-act="close" data-endst="1">Zur Endstation ›</button>`}</div>`;
   return h;
 }
+const DSHORT = s => { const m = String(s).match(/(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)\s*(\d{4})/); if (!m) return ''; const mm = { Januar: 1, Februar: 2, März: 3, April: 4, Mai: 5, Juni: 6, Juli: 7, August: 8, September: 9, Oktober: 10, November: 11, Dezember: 12 }[m[2]]; return mm ? `${m[1]}.${mm}.${m[3].slice(2)}` : ''; };
+const pmark = l => { const t = `${MARKE[l.id]} · ${DSHORT(l.datum) || YEAR[l.id]} ·`.toUpperCase(); return `<svg class="pmark" viewBox="0 0 74 74" aria-hidden="true"><defs><path id="pm-${l.id}" d="M37 37 m-27 0 a27 27 0 1 1 54 0 a27 27 0 1 1 -54 0"/></defs><circle cx="37" cy="37" r="34" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="37" cy="37" r="20" fill="none" stroke="currentColor" stroke-width="1.2"/><text font-family="Playfair Display SC,serif" font-size="6.4" letter-spacing="1.1" fill="currentColor"><textPath href="#pm-${l.id}">${esc(t)}</textPath></text><path d="M24 33 q6.5 -4 13 0 t13 0 M24 38 q6.5 -4 13 0 t13 0 M24 43 q6.5 -4 13 0 t13 0" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`; };
+const onC = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; const Lm = .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); return (1.05 / (Lm + .05)) < 3.2 ? '#2A2630' : '#FBF4E4'; };
 const seiten = l => { const n = l.pages.filter(p => /^Seite/.test(p.label)).length; return n === 1 ? '1 Seite' : n + ' Seiten'; };
 const briefHint = l => l.verschollen ? '' : `<button class="envhint" data-act="full" aria-label="Den ganzen Brief ${l.nr} lesen">
   <span class="ev"><span class="evpaper"><i></i><i></i><i></i></span><span class="evflap"></span><span class="evstamp" style="--c:${l.farbe}">${l.nr}</span></span>
@@ -307,7 +318,7 @@ function startGame(l) {
   cleanup = game(l.spiel.k, root, {
     tone, buzz,
     win: () => {
-      const fresh = !S.won[l.id]; S.won[l.id] = S.won[l.id] || Date.now(); save();
+      const fresh = !S.won[l.id]; S.won[l.id] = S.won[l.id] || Date.now(); if (fresh) freshWin = l.id; save();
       $('#wonbox').innerHTML = wonHtml(l); const b = $('#gamenext'); b.classList.remove('ghost'); b.textContent = 'Weiter ›';
       if (fresh) { setTimeout(() => { thunk(); buzz([20, 40, 20]); chime(); }, 200); }
     },
@@ -315,11 +326,12 @@ function startGame(l) {
 }
 function openFull(page, q) {
   const st = steps(curL);
-  if (curStep !== st.length - 1) {
-    $('#lesen')?.remove(); const o = document.createElement('div'); o.id = 'lesen'; o.style.setProperty('--c', curL.farbe);
-    o.innerHTML = `<div class="abbar"><div class="row" style="padding-bottom:10px"><button class="backbtn" data-act="lclose">${ICON.back}Zurück zur Reise</button><div class="mid">Brief ${curL.nr}</div><span style="width:40px"></span></div></div>
+  if (curStep !== st.length - 1 && !$('#lesen')) {
+    $('#lesen')?.remove(); const o = document.createElement('div'); o.id = 'lesen'; o.style.setProperty('--c', curL.farbe); o.style.setProperty('--on', onC(curL.farbe));
+    o.innerHTML = `<div class="abbar"><div class="row" style="padding-bottom:10px"><button class="backbtn" data-act="lclose">${ICON.back}Zurück</button><div class="mid">Brief ${curL.nr}</div><span style="width:40px"></span></div></div>
       <div class="inner" style="padding:16px 16px calc(40px + var(--safe-b))"><div class="endblock"><button class="bigopen" id="fullbtn" style="pointer-events:none">${ICON.brief.replace('<svg', '<svg style="color:var(--tinte)"')}<div><b>Der ganze Brief</b><span>${seiten(curL)}, Wort für Wort abgeschrieben</span></div></button><div id="full"></div></div></div>`;
     document.body.append(o); requestAnimationFrame(() => o.classList.add('on')); history.pushState({ ab: 1, lesen: 1 }, '');
+    setTimeout(() => openFull(page, q), RM() ? 0 : 420); return;
   }
   const box = $('#lesen #full') || $('#full'); if (!box) return;
   if (!box.innerHTML) {
@@ -327,6 +339,8 @@ function openFull(page, q) {
       <div class="papers ${S.mode === 'lese' ? 'lese' : ''}">${curL.pages.map(paperHtml).join('')}</div>`;
     drawDrawings(box); markSv();
     $('#fullbtn').querySelector('b').textContent = 'Der ganze Brief';
+    const nx = D.letters[D.letters.indexOf(curL) + 1];
+    box.insertAdjacentHTML('beforeend', box.closest('#lesen') ? `<div class="center" style="margin-top:18px"><button class="btn" data-act="lclose">Zurück zur Reise</button></div>` : `<div class="center" style="margin-top:18px">${nx ? `<button class="btn" data-open="${nx.id}">Nächster Waggon · ${nx.nr} ›</button>` : `<button class="btn" data-act="close" data-endst="1">Zur Endstation ›</button>`}</div>`);
   }
   $$('del.gu', box).forEach(d => { d.title = 'durchgestrichen, nicht mehr lesbar'; d.setAttribute('aria-label', 'unleserlich'); });
   let tgt = page != null ? $(`#pg-${page}`) : box;
@@ -392,7 +406,9 @@ async function drawMap(box = $('#bigmap'), only = mapSel ? L(mapSel) : null) {
       else if (only && !legend.includes(p.n)) legend.push(p.n); }
   }));
   s += labels + `</svg>`; box.innerHTML = s + (legend.length ? `<p class="small" style="margin:6px 4px 0;color:var(--ink3)">Außerdem auf der Strecke: ${legend.map(esc).join(' · ')}</p>` : '');
-  box.onclick = e => { const c = e.target.closest('[data-stop]'); $('.maptip', box)?.remove(); if (!c) return;
+  box.onclick = e => { let c = e.target.closest('[data-stop]'); $('.maptip', box)?.remove(); if (!c) return;
+    { const sv = box.querySelector('svg'), pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); let bd = 1e9;
+      $$('[data-stop]', box).forEach(el => { const d = (el.cx.baseVal.value - q.x) ** 2 + (el.cy.baseVal.value - q.y) ** 2; if (d < bd) { bd = d; c = el; } }); }
     const [id, i] = c.dataset.stop.split('|'), l = L(id), p = l.stops[i];
     box.insertAdjacentHTML('beforeend', `<div class="maptip"><div><span class="caps" style="color:var(--saffron)">Waggon ${l.nr}</span><br>${esc(p.n)}</div>${box.id === 'bigmap' ? `<button class="btn warm" data-open="${l.id}">Einsteigen</button>` : ''}</div>`); };
 }
@@ -403,8 +419,8 @@ function vKoffer() {
   return `<div class="view">
     <div class="sectionh" style="margin-top:22px">Fundstücke · ${got.length} von ${all.length}</div>
     <p class="small center" style="margin:0 0 6px">Im ganzen Brief sind manche Wörter mit einem kleinen ✦ markiert. Antippen, und sie wandern als Aufkleber in den Koffer.</p>
-    <div class="suitcase"><div class="strap l"></div><div class="strap r"></div><div class="stickers">
-      ${all.map((s, i) => S.sv[s.id] ? `<button class="stk s${i % 4}" style="--c:${s.l.farbe};transform:rotate(${((i * 37) % 13) - 6}deg)" data-svshow="${s.id}">${esc(s.w)}<small>Waggon ${s.l.nr}</small></button>` : `<span class="stk empty">✦<small>${s.l.nr}</small></span>`).join('')}
+    <div class="suitcase"><div class="tag">P. · Berlin</div><i class="lock l"></i><i class="lock r"></i><div class="strap l"></div><div class="strap r"></div><div class="stickers">
+      ${all.map((s, i) => S.sv[s.id] ? `<button class="stk s${i % 4}" style="--c:${s.l.farbe};transform:rotate(${((i * 37) % 13) - 6}deg)" data-svshow="${s.id}">${esc(s.w)}<small>Waggon ${s.l.nr}</small></button>` : `<button class="stk empty" data-act="emptysv" data-nr="${s.l.nr}">✦<small>${s.l.nr}</small></button>`).join('')}
     </div></div>
     <div class="sectionh">Briefmarken · ${D.letters.filter(l => S.read[l.id]).length} von ${D.letters.length}</div>
     <p class="small center" style="margin:0">Für jeden Waggon, den du bis zum Ende fährst, eine.</p>
@@ -428,14 +444,14 @@ function doSearch() {
   out.innerHTML = hits.length ? `<li class="caps" style="color:var(--ink3);padding:6px 4px">${hits.length}${hits.length === 80 ? '+' : ''} Treffer</li>` + hits.map(h => {
     const a = Math.max(0, h.at - 60), b = Math.min(h.t.length, h.at + h.len + 80);
     return `<li><button data-open="${h.l.id}" data-page="${h.i}"><span class="caps">Waggon ${h.l.nr} · ${esc(h.l.pages[h.i].label)}</span><br>${a ? '… ' : ''}${esc(h.t.slice(a, h.at))}<mark>${esc(h.t.substr(h.at, h.len))}</mark>${esc(h.t.slice(h.at + h.len, b))}${b < h.t.length ? ' …' : ''}</button></li>`;
-  }).join('') : `<li class="small center" style="padding:30px 0">Nichts gefunden.</li>`;
+  }).join('') : `<li class="center" style="padding:10px 0"><svg class="fundbuero" viewBox="0 0 220 120" aria-hidden="true"><path d="M10 60 q30 -50 60 -30" fill="none" stroke="#8C8172" stroke-width="1.4"/><path d="M70 20 h120 a10 10 0 0 1 10 10 v60 a10 10 0 0 1 -10 10 h-120 l-24 -40z" fill="#F3E7CF" stroke="#9C5B3B" stroke-width="1.6"/><circle cx="66" cy="60" r="5" fill="none" stroke="#9C5B3B" stroke-width="1.6"/><text x="136" y="50" text-anchor="middle" font-family="Playfair Display SC,serif" font-size="12" letter-spacing="2" fill="#5E321E">FUNDBÜRO</text><text x="136" y="72" text-anchor="middle" font-family="Cormorant Garamond,serif" font-style="italic" font-size="12" fill="#5E321E">leider nichts gefunden</text></svg><p class="small" style="margin:0">Versuch es mit einem Ort oder einem Namen: <button class="linkish" data-qs="Tee">Tee</button>, <button class="linkish" data-qs="Mama">Mama</button>, <button class="linkish" data-qs="Regen">Regen</button>.</p></li>`;
 }
 
 /* ---------- Overlays ---------- */
 function sheet(html) {
   const o = document.createElement('div'); o.id = 'ov'; o.innerHTML = `<div class="panel">${html}</div>`;
-  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-act="ovclose"]')) o.remove(); });
-  document.body.append(o);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-act="ovclose"]')) closeOv(); });
+  document.body.append(o); history.pushState({ ...(history.state || {}), ov: 1 }, '');
 }
 function settings() {
   sheet(`<h3>Einstellungen</h3>
@@ -503,21 +519,24 @@ document.addEventListener('click', e => {
   if (ds.svshow) { const s = svList().find(x => x.id === ds.svshow); toast(s.x, s.w); return; }
   if (ds.qs) { S.q = ds.qs; $('#q').value = S.q; doSearch(); return; }
   const a = ds.act;
+  if (a === 'emptysv') { toast(`Dieses Fundstück steckt noch in Brief ${t.dataset.nr}. Im ganzen Brief sind manche Wörter mit ✦ markiert: antippen.`, 'Noch nicht gefunden'); return; }
   if (a === 'lclose') closeLesen();
-  else if (a === 'close') { endst = !!t.dataset.endst; if (history.state?.ab) { history.go(history.state.lesen ? -2 : -1); } else { closeLesen(true); closeLetter(true); } }
+  else if (a === 'close') { if (closing) return; closing = true; setTimeout(() => closing = false, 700); endst = !!t.dataset.endst; if (history.state?.ab) { history.go(history.state.lesen ? -2 : -1); } else { closeLesen(true); closeLetter(true); } }
   else if (a === 'full') openFull();
   else if (a === 'settings') settings();
   else if (a === 'about') about();
   else if (a === 'sound') { S.sound = !S.sound; save(); sndIcon(); if (t.classList.contains('chip')) { t.setAttribute('aria-pressed', S.sound); t.textContent = S.sound ? 'An' : 'Aus'; } if (S.sound) chime(); }
   else if (a === 'intro1') showIntro(1);
-  else if (a === 'board') { S.intro = true; save(); whistle(); buzz(40); openApp(); }
+  else if (a === 'board') { S.intro = true; save(); whistle(); buzz(40); $('#intro').classList.add('leaving'); setTimeout(() => { $('#intro').classList.remove('leaving'); openApp(); $('#app').classList.add('fadein'); setTimeout(() => $('#app').classList.remove('fadein'), 600); }, RM() ? 0 : 330); }
   else if (a === 'reset') { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Wirklich? Nochmal tippen'; t.style.background = 'var(--red)'; t.style.color = '#FBF4E4'; t.style.borderColor = 'var(--red)'; return; } resetAll(); }
   else if (a === 'replay') { $('#ov')?.remove(); $('#app').classList.add('hidden'); $('#tabs').classList.add('hidden'); showIntro(0); }
 });
-window.addEventListener('popstate', () => { if (!history.state?.lesen) closeLesen(true); if (!history.state?.ab && $('#abteil.open')) closeLetter(true); });
-let endst = false;
+function closeOv(pop) { const o = $('#ov'); if (!o) return; if (!pop && history.state?.ov) { history.back(); return; } o.remove(); }
+window.addEventListener('popstate', () => { if (!history.state?.ov) closeOv(true); if (!history.state?.lesen) closeLesen(true); if (!history.state?.ab && $('#abteil.open')) closeLetter(true); });
+let endst = false, closing = false, freshWin = null;
+if (history.state?.ab || history.state?.ov) history.replaceState(null, '');
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if ($('#ov')) $('#ov').remove(); else if ($('#lesen')) closeLesen(); else if ($('#abteil.open')) closeLetter(); }
+  if (e.key === 'Escape') { if ($('#ov')) closeOv(); else if ($('#lesen')) closeLesen(); else if ($('#abteil.open')) closeLetter(); }
   if ($('#abteil.open') && !$('#lesen') && !e.target.closest('input')) { if (e.key === 'ArrowRight') go(curStep + 1); if (e.key === 'ArrowLeft') go(curStep - 1); }
 });
 
