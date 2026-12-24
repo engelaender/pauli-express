@@ -4,7 +4,7 @@
    ctx.tone(f) spielt einen Ton, ctx.buzz(ms) vibriert.
    Rückgabe: Aufräumfunktion.
    ==================================================================== */
-import { scene, pauli, swimmer } from './scenes.js';
+import { scene, pauli, pauliSide, swimmer } from './scenes.js';
 
 const range = n => Array.from({ length: n }, (_, i) => i);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -57,13 +57,14 @@ G.bruecke = (root, ctx) => {
     <rect width="320" height="220" fill="#CFE3D2"/><circle cx="270" cy="40" r="18" fill="#F6D98A"/>
     <path d="M0 80 q60 -24 110 -6 q50 -20 100 0 q50 -20 110 6 V220 H0z" fill="#9CBFA0"/>
     <rect y="120" width="320" height="100" fill="#B8D58C"/>${range(6).map(i => `<path d="M-10 ${132 + i * 15} q170 -6 340 2" stroke="#8DB46A" stroke-width="1.4" fill="none"/>`).join('')}
-    <g id="deck"></g><g id="me"><g id="hop">${pauli(0, 0, .7)}</g></g>
+    <g id="deck"></g><g id="me"><g id="hop">${pauliSide(0, 0, .78)}</g></g>
     <rect x="0" y="0" width="320" height="220" fill="transparent"/></svg>
     <div class="gbar"><div class="gfill" id="gf"></div></div><p class="gstat" id="gs">Tippe aufs Bild, um loszulaufen. Vor einer losen Planke tippst du noch einmal und springst.</p>`;
   const $ = s => root.querySelector(s), L = 1200, P = 16; // Weglänge, Plankenbreite
   const gaps = new Set([14, 22, 29, 37, 44, 50, 57, 63, 68]);
   let go = false, doneAt = 0, back = null, pos = 0, vy = 0, y = 0, raf, last = performance.now(), done = false, fall = 0, jumps = 0;
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
+    $('#me').classList.toggle('walking', go && !done && !fall && !back && y === 0);
     if (!go) {} else if (back) { back.t += dt / .45; const e = Math.min(1, back.t); pos = back.a + (back.b - back.a) * (1 - Math.pow(1 - e, 3)); if (e >= 1) back = null; } else if (!done && !fall) pos += 52 * dt;
     if (y < 0 || vy < 0) { vy += 420 * dt; y = Math.min(0, y + vy * dt); if (y === 0) vy = 0; }
     const off = pos - 80; let deck = '';

@@ -58,6 +58,20 @@ export const pauli = (x, y, s = 1, pack = true) => `<g transform="translate(${x}
   <g class="a-hair"><path d="M-5.4 -35 q0 -6.5 5.4 -6.5 q5.4 0 5.4 6.5 l1 13 q-6.4 2.4 -12.8 0z" fill="#E8C987"/>
   <path d="M-2 -40 q2 8 0 18 M2 -40 q-1 9 1 18" stroke="#D2AE62" stroke-width=".7" fill="none"/></g>
 </g>`;
+// Pauli seitlich (nach rechts gehend): für das Brückenspiel. Beine/Arm schwingen, wenn ein Vorfahr die Klasse .walking trägt
+export const pauliSide = (x, y, s = 1) => `<g class="ps" transform="translate(${x} ${y}) scale(${s})">
+  <path class="lg lg2" d="M-.6 -14 v13.4 h2.6" stroke="#24484C" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="arm arm2" d="M-1 -26 v10" stroke="#D9A9AE" stroke-width="2.4" stroke-linecap="round"/>
+  <path class="lg" d="M.6 -14 v13.4 h2.6" stroke="#2F5D62" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-4.2 -16 h8.4 l.8 4.4 h-10z" fill="#2F5D62"/>
+  <path d="M-3.6 -28.4 q3.6 -1.8 7.2 0 l.6 12.6 h-8.4z" fill="#E7A1A8"/>
+  <rect x="-10.4" y="-30" width="7.4" height="16" rx="2.6" fill="#B9443A"/><rect x="-10.4" y="-26" width="2.6" height="7" rx="1" fill="#8E2F27"/>
+  <path d="M-3.4 -28 q3 4 1.4 11" stroke="#5a2a20" stroke-width="1.1" fill="none"/>
+  <path class="arm" d="M1 -26 v10" stroke="#E8B990" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="1.4" cy="-33.6" r="4.6" fill="#E8B990"/><path d="M5.8 -33.6 l1.2 1.2 l-1.3 .3" fill="#D79F78"/><circle cx="3.6" cy="-34.4" r=".55" fill="#3A3040"/>
+  <path d="M-3.6 -33.4 q-.4 -6.2 5 -6 q4.2 .2 4.6 3.4 q-2.6 -1 -4.4 .4 q-.8 1.6 -1.2 3 l-.4 8.6 q-2.6 1 -4 -.4z" fill="#E8C987"/>
+  <path d="M-1.6 -38 q-1 6 -.6 13 M.4 -37.6 q-1.4 5 -1 10" stroke="#D2AE62" stroke-width=".6" fill="none"/>
+</g>`;
 // Pauli beim Schnorcheln, von oben/hinten gesehen (Kopf nach rechts): blonde Haarfahne, roter Badeanzug, gespreizte Flossen
 export const swimmer = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
   <g class="a-kick" style="transform-origin:-9px 0px"><path d="M-9 -2.4 l-14 -4.2 M-9 2.4 l-14 4.2" stroke="#E8C9A0" stroke-width="3.4" stroke-linecap="round"/><path d="M-21.6 -5.2 L-33.6 -6.6 Q-35.4 -9.6 -34.4 -12.8 L-22.8 -8.2z M-21.6 5.2 L-33.6 6.6 Q-35.4 9.6 -34.4 12.8 L-22.8 8.2z" fill="#2F5D62"/><path d="M-26 -7 l-7 -2.4 M-26 7 l-7 2.4" stroke="#24484C" stroke-width=".6"/></g>
@@ -213,14 +227,15 @@ scooter: () => `${sky(['#F7DDB0', '#F2C59A'])}${sun(64, 52, 14, '#FBEBC4')}${pea
   <g transform="translate(160 190)"><g class="a-bob">${scooterBack(0, 0, .82)}</g></g>`,
 bambus: () => `${sky(['#CFE3D2', '#EAF0D6'])}${sun(160, 54, 20, '#F6D98A')}${clouds([[60, 40, 1], [250, 50, 1.2]], '#FFFFFF', 46)}
   <path d="M0 90 q60 -30 110 -6 q50 -24 100 0 q50 -24 110 6 V200 H0z" fill="#9CBFA0"/>${rice(110, '#B8D58C', '#8DB46A', 6)}
-  ${farmer(78, 122, .55, '#C9443A')}${farmer(238, 120, .55, '#2F5D62', true)}
+  ${farmer(244, 120, .5, '#2F5D62', true)}
   ${mirror(range(7).map(i => { const x = 20 + i * 20; const y = 152 - (x - 10) * .2; return `<line x1="${x}" y1="${f(y + 4)}" x2="${x}" y2="${f(y + 16)}" stroke="#A9843F" stroke-width="2"/>`; }).join(''))}
   <path d="M10 152 L110 132 L160 140 L210 132 L310 152 V156 L210 136 L160 144 L110 136 L10 156z" fill="#B48E48"/><path d="M10 152 L110 132 L160 140 L210 132 L310 152" stroke="#D8B56C" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   ${range(30).map(i => { const x = 14 + i * 10, y = x < 110 ? 152 - (x - 10) * .2 : x < 160 ? 132 + (x - 110) * .16 : x < 210 ? 140 - (x - 160) * .16 : 132 + (x - 210) * .2; return `<path d="M${x} ${f(y + .6)} v3" stroke="#8E6A2E" stroke-width=".8"/>`; }).join('')}
   ${bamboo(18, 150, 90)}${bamboo(30, 156, 70)}${bamboo(296, 150, 86)}${bamboo(306, 158, 64)}
-  ${birds(4, 3, 30, '#4a5a4a')}<g class="a-walkbridge">${pauli(0, 0, .7)}</g>
+  ${birds(4, 3, 30, '#4a5a4a')}<g transform="translate(128 135)">${pauli(0, 0, .7)}</g>
   <path d="M10 140 L110 120 L160 128 L210 120 L310 140" stroke="#A9843F" stroke-width="1.6" fill="none" stroke-linejoin="round"/>${[10, 60, 110, 160, 210, 260, 310].map(x => { const y = x <= 110 ? 152 - (x - 10) * .2 : x <= 160 ? 132 + (x - 110) * .16 : x <= 210 ? 140 - (x - 160) * .16 : 132 + (x - 210) * .2; return `<path d="M${x} ${f(y)} v-12" stroke="#A9843F" stroke-width="1.6"/>`; }).join('')}
-  ${farmer(52, 192, 1.25, '#4E6B8A')}${farmer(266, 188, 1.15, '#E3A93B', true)}`,
+  ${[[46, 196, 1.2], [92, 200, .9], [228, 198, 1], [276, 196, 1.25]].map(([x, y, k], i) => `<g class="a-sway" style="transform-origin:${x}px ${y}px;--d:${3.4 + i * .6}s;animation-delay:-${i * .9}s">${[-6, -2, 2, 6].map(a => `<path d="M${x} ${y} q${a * .6 * k} ${-10 * k} ${a * 1.4 * k} ${-22 * k}" stroke="#7FA45A" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('')}</g>`).join('')}
+  ${[[70, 100, 0], [200, 92, 1]].map(([x, y, i]) => `<g class="a-drift" style="--d:${9 + i * 4}s;animation-delay:-${i * 3}s"><g class="a-bob" style="animation-duration:${1.6 + i * .5}s"><g transform="translate(${x} ${y})"><path d="M0 0 l-5 -3 q-2 3 0 5z M0 0 l5 -3 q2 3 0 5z" fill="${i ? '#E3A93B' : '#E7A1A8'}" class="a-flap"/></g></g></g>`).join('')}`,
 phuket: () => `${sky(['#BFE2EA', '#F4E2C6'])}${sun(250, 46, 14, '#FBEBC4')}${clouds([[80, 40, 1]], '#fff', 50)}
   ${peaks([[40, 40, 50], [290, 50, 60]], 120, '#7F9F8A')}${sea(118, '#5FB0C0', '#8ED0D6', '#fff', 4)}
   <path d="M0 160 q160 -14 320 0 V200 H0z" fill="#F1E1BE"/>${palm(20, 168, 54, 8)}${palm(300, 166, 60, -10)}
@@ -633,5 +648,7 @@ export const SCENE_CSS = `
 @keyframes a-hairflow{from{transform:skewY(-3deg)}to{transform:skewY(3deg)}}
 .a-planein{animation:a-planein 20s linear infinite;transform-box:view-box}
 @keyframes a-planein{0%{transform:translate(70px,-18px);opacity:0}8%{opacity:1}88%{opacity:1}100%{transform:translate(-50px,12px);opacity:0}}
+.ps .lg,.ps .arm{transform-box:fill-box!important;transform-origin:50% 0;animation:psleg .46s ease-in-out infinite alternate;animation-play-state:paused}.ps .lg2,.ps .arm{animation-direction:alternate-reverse}.ps .arm2{animation-direction:alternate}.walking .ps .lg,.walking .ps .arm{animation-play-state:running}
+@keyframes psleg{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
 @media (prefers-reduced-motion:reduce){.scene *{animation-play-state:paused!important}}
 `;
